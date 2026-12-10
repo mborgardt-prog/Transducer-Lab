@@ -1,0 +1,4 @@
+driver_uid,brand,company,series,model,variant,driver_type,nominal_size_in,znom_ohm,re_ohm,fs_hz,qms,qes,qts,vas_l,sd_cm2,xmax_mm,pmax_rms_w,spl_1w_1m_db,od_mm,cutout_mm,depth_mm,audit_status,audit_notes
+jl_audio_10w7ae_3,JL Audio,JL Audio (Garmin),W7AE,10W7AE-3,3-Ohm,Subwoofer,10.0,3.0,2.75,30.6,7.647,0.517,0.484,36.2,374.0,23.0,750.0,84.3,,,,DERIVED_OK,
+image_dynamics_idmax12_v4_d2,Image Dynamics,Image Dynamics,IDMAX,IDMAX12 V.4,D2 (Series 4-Ohm),Subwoofer,12.0,4.0,3.4,24.9,2.95,0.37,0.33,85.0,510.0,24.9,1000.0,87.5,,,,DERIVED_OK,
+scanspeak_26w_4558t00,Scan-Speak,Scan-Speak A/S,Discovery,26W/4558T00,4-Ohm,Subwoofer,10.0,4.0,3.1,21.0,4.1,0.35,0.32,95.0,352.0,12.5,150.0,86.0,,,,DERIVED_OK,
