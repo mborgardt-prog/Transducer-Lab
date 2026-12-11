@@ -1,921 +1,3017 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <title>TransducerLab — Speaker Database &amp; Acoustic Enclosure Modeler</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="./drivers.js"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
-          },
-          colors: {
-            slate: { 950: '#090d16', 900: '#0f1623' }
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    body { font-family: 'Inter', system-ui, sans-serif; background-color: #090d16; color: #e2e8f0; }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransducerLab v2.3 — Synchronized VACS Contour &amp; Polar, LEM+BEM, Blueprint &amp; STL/DXF</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #1f2630;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #38bdf8;
+    --accent2: #f59e0b;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #facc15;
+    --blue: #3b82f6;
+    --purple: #a855f7;
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    color: var(--text);
+  }
+  .brand span.ver {
+    font-size: 11px;
+    background: rgba(34,197,94,0.18);
+    color: var(--green);
+    border: 1px solid rgba(34,197,94,0.45);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .brand span.tag {
+    font-size: 11px;
+    background: rgba(56,189,248,0.14);
+    color: var(--accent);
+    border: 1px solid rgba(56,189,248,0.35);
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .top-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .seg-group {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .seg-group button {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .seg-group button.active {
+    background: var(--accent);
+    color: #08121d;
+  }
+  nav.tabs {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  nav.tabs button {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  main {
+    flex: 1;
+    padding: 14px 16px;
+    max-width: 1680px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .grid-cad {
+    display: grid;
+    grid-template-columns: 1fr 390px;
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .grid-2, .grid-cad { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .card h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card h3 {
+    font-size: 12px;
+    color: var(--accent2);
+    margin: 10px 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .form-row-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .field label {
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .field label span.unit { color: var(--accent); font-family: var(--mono); }
+  input[type="number"], input[type="text"], select, textarea {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-family: var(--mono);
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .btn {
+    background: var(--bg3);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    color: #08121d;
+    border-color: var(--accent);
+  }
+  .btn-primary:hover { background: #7dd3fc; color: #08121d; }
+  .btn-amber {
+    background: var(--accent2);
+    color: #161005;
+    border-color: var(--accent2);
+  }
+  .btn-amber:hover { background: #fbbf24; color: #161005; }
+  .btn-green {
+    background: var(--green);
+    color: #052e16;
+    border-color: var(--green);
+  }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .kpi .k-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .kpi .k-val { font-size: 15px; font-weight: 700; font-family: var(--mono); color: var(--text); margin-top: 2px; }
+  .kpi .k-sub { font-size: 10px; color: var(--accent); font-family: var(--mono); }
+  .canvas-wrap {
+    position: relative;
+    background: #090d12;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; }
+  .plot-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .sub-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 11px;
+  }
+  .sub-toolbar label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .sub-toolbar input[type="number"] {
+    width: 68px;
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+  .sub-toolbar select {
+    width: auto;
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+  .pill-bar { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pill {
+    background: var(--bg);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill.active {
+    background: rgba(56,189,248,0.16);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+  .readout-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 6px 10px;
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .readout-bar b { color: var(--text); }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  th, td {
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+  }
+  th {
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+  }
+  tr:hover td { background: rgba(56,189,248,0.05); }
+  .scroll-table {
+    max-height: 310px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .badge-ok { background: rgba(34,197,94,0.16); color: var(--green); }
+  .badge-warn { background: rgba(245,158,11,0.18); color: var(--accent2); }
+  .badge-err { background: rgba(239,68,68,0.18); color: var(--red); }
+  .chk-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--text);
+    cursor: pointer;
+    margin: 4px 0;
+  }
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: var(--bg3);
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 9px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+  .snap-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    margin-bottom: 6px;
+    background: var(--bg);
+  }
+  .color-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+  }
+</style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200">
+<body>
 
-  <!-- Top Bar -->
-  <header class="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400 shrink-0">
-          <i data-lucide="speaker" class="w-4 h-4"></i>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">TransducerLab</h1>
-            <span id="unit-badge" class="hidden md:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">METRIC (L / mm)</span>
-          </div>
-          <p class="hidden sm:block text-[11px] text-slate-400 truncate">External Database + Universal Metric/Imperial Enclosure &amp; Port Modeler</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <!-- Universal Unit Toggle -->
-        <div class="flex items-center bg-slate-900 p-1 rounded-lg border border-slate-800 text-xs">
-          <button id="unit-metric" type="button" class="px-2.5 py-1 rounded-md font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Metric</button>
-          <button id="unit-imperial" type="button" class="px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200 border border-transparent">Imperial</button>
-        </div>
-
-        <!-- View Switcher -->
-        <nav class="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800">
-          <button id="tab-database" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30">
-            <i data-lucide="database" class="w-3.5 h-3.5"></i>
-            <span>Database</span>
-            <span id="db-count-badge" class="px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 text-[11px] font-mono tabular-nums">0</span>
-          </button>
-          <button id="tab-modeler" type="button" class="px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent">
-            <i data-lucide="activity" class="w-3.5 h-3.5"></i>
-            <span>Enclosure Modeler</span>
-          </button>
-        </nav>
-      </div>
+<header>
+  <div class="brand">
+    <h1>TransducerLab</h1>
+    <span class="ver">v2.3 • DEC 1</span>
+    <span class="tag">Synced B-G-Y-R Directivity • LEM + BEM • Blueprint • STL/DXF</span>
+  </div>
+  <div class="top-controls">
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span style="color:var(--muted);font-size:11px;">DRIVER:</span>
+      <select id="globalDriverSelect" style="width:230px;"></select>
     </div>
-  </header>
-
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
-
-    <!-- ==================== VIEW 1: SPEAKER DATABASE ==================== -->
-    <section id="view-database" class="space-y-5">
-      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
-          <div class="relative flex-1 max-w-md">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-            <input id="db-search" type="text" placeholder="Search brand, model, diameter, or notes..." class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500" />
-          </div>
-          <select id="db-sort" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-sky-500">
-            <option value="name">Sort: Brand / Model</option>
-            <option value="fs">Fs (Low → High)</option>
-            <option value="qts">Qts (Low → High)</option>
-            <option value="vas">Vas (Low → High)</option>
-            <option value="sens">Sensitivity (High → Low)</option>
-            <option value="xmax">Xmax (High → Low)</option>
-          </select>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="btn-add-driver" type="button" class="px-3.5 py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Add Driver</span>
-          </button>
-          <label class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition cursor-pointer flex items-center gap-1.5 border border-slate-700">
-            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-            <span>Import JSON</span>
-            <input id="file-import-json" type="file" accept=".json,application/json" class="hidden" />
-          </label>
-          <button id="btn-export-json" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-slate-700">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span>Export JSON</span>
-          </button>
-          <button id="btn-export-csv" type="button" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-slate-700">
-            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-            <span>CSV</span>
-          </button>
-          <button id="btn-reset-db" type="button" class="px-3 py-2 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-rose-300 text-xs font-medium transition border border-slate-800">
-            Reset Local Edits
-          </button>
-        </div>
-      </div>
-
-      <div id="db-category-pills" class="flex flex-wrap items-center gap-2">
-        <button data-cat="All" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40">All Drivers</button>
-        <button data-cat="Subwoofer" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200">Subwoofer</button>
-        <button data-cat="Woofer" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200">Woofer</button>
-        <button data-cat="Midwoofer" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200">Midwoofer</button>
-        <button data-cat="Pro Audio" class="cat-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200">Pro Audio</button>
-      </div>
-
-      <div id="driver-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- ==================== VIEW 2: ENCLOSURE MODELER ==================== -->
-    <section id="view-modeler" class="hidden space-y-5">
-
-      <!-- KPI Strip -->
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">F3 (-3 dB)</div>
-          <div id="kpi-f3" class="text-lg sm:text-xl font-mono font-semibold text-sky-400 tabular-nums mt-0.5">-- Hz</div>
-          <div id="kpi-f10" class="text-[11px] font-mono text-slate-400 tabular-nums">F10: -- Hz</div>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <div id="kpi-align-label" class="text-[11px] uppercase tracking-wider text-slate-400">System Qtc / Fb</div>
-          <div id="kpi-align-val" class="text-lg sm:text-xl font-mono font-semibold text-white tabular-nums mt-0.5">--</div>
-          <div id="kpi-align-sub" class="text-[11px] font-mono text-slate-400 tabular-nums">--</div>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Peak SPL @ Pin</div>
-          <div id="kpi-spl" class="text-lg sm:text-xl font-mono font-semibold text-emerald-400 tabular-nums mt-0.5">-- dB</div>
-          <div id="kpi-sens" class="text-[11px] font-mono text-slate-400 tabular-nums">Ref: -- dB</div>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Peak Excursion</div>
-          <div id="kpi-xmax" class="text-lg sm:text-xl font-mono font-semibold text-white tabular-nums mt-0.5">--</div>
-          <div id="kpi-xmax-sub" class="text-[11px] font-mono text-slate-400 tabular-nums">Xmax: --</div>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Port Length</div>
-          <div id="kpi-port-len" class="text-lg sm:text-xl font-mono font-semibold text-white tabular-nums mt-0.5">N/A</div>
-          <div id="kpi-port-res" class="text-[11px] font-mono text-slate-400 tabular-nums">1st Pipe: -- Hz</div>
-        </div>
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
-          <div class="text-[11px] uppercase tracking-wider text-slate-400">Peak Port Velocity</div>
-          <div id="kpi-port-vel" class="text-lg sm:text-xl font-mono font-semibold text-white tabular-nums mt-0.5">N/A</div>
-          <div id="kpi-port-mach" class="text-[11px] font-mono text-slate-400 tabular-nums">--</div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-        <!-- Left Controls: Driver + Enclosure Geometry + Port Geometry -->
-        <aside class="lg:col-span-4 space-y-4">
-
-          <!-- Driver & Input Power -->
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-sky-400">Driver &amp; Signal</h2>
-            <select id="mod-driver" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500"></select>
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div>
-                <label class="block text-slate-400 mb-1">Enclosure Type</label>
-                <select id="mod-enc-type" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-slate-200">
-                  <option value="sealed">Sealed (Acoustic Suspension)</option>
-                  <option value="vented">Vented / Ported (Bass Reflex)</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-slate-400 mb-1">Input Power (W)</label>
-                <input id="mod-power" type="number" min="1" max="10000" step="10" value="250" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 font-mono text-white" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Enclosure Geometry (Universal Units) -->
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Enclosure Geometry</h2>
-              <span class="vol-unit-label text-[11px] font-mono text-slate-400">L</span>
-            </div>
-
-            <div>
-              <div class="flex justify-between text-xs mb-1">
-                <label for="mod-vol" class="text-slate-300">Net Internal Volume (<span class="vol-unit-label font-mono">L</span>)</label>
-                <span id="mod-vol-readout" class="font-mono text-sky-300 tabular-nums">--</span>
-              </div>
-              <input id="mod-vol" type="number" step="0.1" min="0.5" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 font-mono text-sm text-white" />
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div>
-                <label for="mod-wall" class="block text-slate-400 mb-1">Wall Thickness (<span class="len-unit-label font-mono">mm</span>)</label>
-                <input id="mod-wall" type="number" step="0.5" min="1" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-              </div>
-              <div>
-                <label for="mod-fb" class="block text-slate-400 mb-1">Target Tuning Fb (Hz)</label>
-                <input id="mod-fb" type="number" step="0.5" min="15" max="150" value="32" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Port Geometry (Synchronized with Universal Unit State) -->
-          <div id="port-geometry-card" class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-300">Port Geometry</h2>
-              <span class="len-unit-label text-[11px] font-mono text-slate-400">mm</span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5 text-xs">
-              <div>
-                <label for="mod-port-count" class="block text-slate-400 mb-1">Port Count</label>
-                <select id="mod-port-count" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-white">
-                  <option value="1">1 Port</option>
-                  <option value="2">2 Ports</option>
-                  <option value="3">3 Ports</option>
-                </select>
-              </div>
-              <div>
-                <label for="mod-port-dia" class="block text-slate-400 mb-1">Port ID (<span class="len-unit-label font-mono">mm</span>)</label>
-                <input id="mod-port-dia" type="number" step="0.5" min="5" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 font-mono text-white" />
-              </div>
-            </div>
-
-            <div class="bg-slate-950/90 border border-slate-800/80 rounded-lg p-2.5 text-xs space-y-1">
-              <div class="flex justify-between">
-                <span class="text-slate-400">Calculated Port Length:</span>
-                <span id="port-calc-length" class="font-mono text-amber-300 tabular-nums">--</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-400">Single Port Area:</span>
-                <span id="port-calc-area" class="font-mono text-slate-200 tabular-nums">--</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-400">Peak Air Velocity:</span>
-                <span id="port-calc-vel" class="font-mono text-slate-200 tabular-nums">--</span>
-              </div>
-            </div>
-          </div>
-        </aside>
-
-        <!-- Right Charts -->
-        <div class="lg:col-span-8 space-y-4">
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-semibold text-white">Normalized Transfer / SPL Response (dB)</h3>
-              <span id="chart-response-meta" class="text-xs font-mono text-slate-400">15 Hz – 250 Hz</span>
-            </div>
-            <div class="h-72">
-              <canvas id="chart-spl"></canvas>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-              <h3 class="text-sm font-semibold text-white mb-2">Cone Excursion (<span class="ex-unit-label font-mono">mm</span>)</h3>
-              <div class="h-56">
-                <canvas id="chart-excursion"></canvas>
-              </div>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-              <h3 class="text-sm font-semibold text-white mb-2">Port Air Velocity (<span class="vel-unit-label font-mono">m/s</span>)</h3>
-              <div class="h-56">
-                <canvas id="chart-velocity"></canvas>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- Add Driver Modal -->
-  <div id="modal-add-driver" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-lg w-full p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-semibold text-white">Add Transducer to Database</h3>
-        <button id="btn-close-modal" type="button" class="text-slate-400 hover:text-white text-sm">✕</button>
-      </div>
-      <form id="form-add-driver" class="space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-2.5">
-          <div>
-            <label class="block text-slate-400 mb-1">Brand</label>
-            <input name="brand" required placeholder="e.g., Image Dynamics" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">Model</label>
-            <input name="model" required placeholder="e.g., IDQ10 D4" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
-          </div>
-        </div>
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="block text-slate-400 mb-1">Category</label>
-            <select name="category" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-white">
-              <option>Subwoofer</option>
-              <option>Woofer</option>
-              <option>Midwoofer</option>
-              <option>Pro Audio</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">Fs (Hz)</label>
-            <input name="fs" type="number" step="0.1" required value="30" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">Qts</label>
-            <input name="qts" type="number" step="0.01" required value="0.42" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-white" />
-          </div>
-        </div>
-        <div class="grid grid-cols-4 gap-2.5">
-          <div>
-            <label class="block text-slate-400 mb-1">Vas (L)</label>
-            <input name="vasLiters" type="number" step="0.1" required value="35" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">Sd (cm²)</label>
-            <input name="sdCm2" type="number" step="1" required value="350" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">Xmax (mm)</label>
-            <input name="xmaxMm" type="number" step="0.5" required value="15" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-white" />
-          </div>
-          <div>
-            <label class="block text-slate-400 mb-1">Sens (dB)</label>
-            <input name="sensDb" type="number" step="0.1" required value="87.5" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 font-mono text-white" />
-          </div>
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">Notes</label>
-          <input name="notes" placeholder="Optional alignment or application notes" class="w-full bg-slate-950 border border-slate-800 rounded px-2.5 py-1.5 text-white" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" id="btn-cancel-modal" class="px-3 py-1.5 rounded bg-slate-800 text-slate-300">Cancel</button>
-          <button type="submit" class="px-4 py-1.5 rounded bg-sky-500 text-slate-950 font-semibold">Save Driver</button>
-        </div>
-      </form>
+    <div class="seg-group" id="unitToggle" title="Switch Metric / Imperial">
+      <button data-unit="metric" class="active">Metric (L / mm)</button>
+      <button data-unit="imperial">Imperial (ft³ / in)</button>
+    </div>
+    <div class="seg-group" id="precToggle" title="Display Decimal Precision">
+      <button data-prec="1" class="active">0.0</button>
+      <button data-prec="2">0.00</button>
     </div>
   </div>
+</header>
 
-  <script>
-    // ---------- 1. EXTERNAL DATABASE + LOCAL OVERRIDES ----------
-    const STORAGE_KEY = "transducerlab_drivers_v2";
-    const UNIT_KEY = "transducerlab_units_v2";
+<nav class="tabs" id="mainTabs">
+  <button class="active" data-tab="sim">Designer &amp; VACS Visualizer</button>
+  <button data-tab="cad">3D Wireframe, Blueprint, STL &amp; Cut Sheet</button>
+  <button data-tab="matcher">Reverse Box-to-Driver</button>
+  <button data-tab="db">Driver Database (CSV)</button>
+</nav>
 
-    const baseDrivers = Array.isArray(window.TRANSDUCER_DB) ? window.TRANSDUCER_DB : [];
-    let drivers = loadDrivers();
-    let unitSystem = localStorage.getItem(UNIT_KEY) === "imperial" ? "imperial" : "metric"; // 'metric' | 'imperial'
-    let activeCategory = "All";
+<main>
+  <!-- ==================== TAB 1: DESIGNER & VACS VISUALIZER ==================== -->
+  <section id="tab-sim" class="tab-pane active">
+    <div class="grid-2">
+      <!-- LEFT: ENCLOSURE & HORN CONTROLS -->
+      <div>
+        <div class="card">
+          <h2>Enclosure &amp; Alignment</h2>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Alignment Topology</label>
+            <select id="encType">
+              <option value="sealed">Sealed (Acoustic Suspension)</option>
+              <option value="vented">Vented / Bass Reflex (Round or Slot)</option>
+              <option value="bp4">4th-Order Bandpass (Sealed Rear / Vented Front)</option>
+              <option value="bp6">6th-Order Dual-Vented Bandpass</option>
+              <option value="flh" selected>Front-Loaded Horn (FLH — 48-Seg ABCD T-Matrix)</option>
+              <option value="blh">Back-Loaded Horn (BLH — Coherent Front + Horn)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Input Power <span class="unit">W</span></label>
+              <input type="number" id="inPower" value="100" min="0.1" step="10">
+            </div>
+            <div class="field">
+              <label>Solid Angle (Space)</label>
+              <select id="solidAngle">
+                <option value="4">4π (Free Space)</option>
+                <option value="2" selected>2π (Half Space / Baffle)</option>
+                <option value="1">π (Quarter Space / Wall-Floor)</option>
+                <option value="0.5">π/2 (Corner Loaded)</option>
+              </select>
+            </div>
+          </div>
 
-    // Canonical metric modeler state (stored internally in L and mm so switching units never drifts)
-    const modelState = {
-      driverId: drivers[0]?.id || "",
-      encType: "sealed",
-      powerW: 250,
-      volLiters: 28.3,
-      wallMm: 19.0, // ~3/4" MDF
-      fbHz: 32.0,
-      portCount: 1,
-      portDiaMm: 101.6 // ~4" round port
+          <!-- Standard Box Params (Sealed / Vented / BP4 / BP6) -->
+          <div id="boxParamsPanel">
+            <div class="form-row">
+              <div class="field">
+                <label>Rear / Main Vol Vb <span class="unit" data-u="vol">L</span></label>
+                <input type="number" id="inVb" step="0.5">
+              </div>
+              <div class="field" id="grpFb">
+                <label>Tuning Freq Fb <span class="unit">Hz</span></label>
+                <input type="number" id="inFb" value="34" step="0.5">
+              </div>
+            </div>
+            <div class="form-row" id="grpPort">
+              <div class="field">
+                <label>Port Geometry</label>
+                <select id="portType">
+                  <option value="round">Round Pipe</option>
+                  <option value="slot">Rectangular Slot</option>
+                </select>
+              </div>
+              <div class="field" id="grpPortDia">
+                <label>Port Dia <span class="unit" data-u="len">mm</span></label>
+                <input type="number" id="inPortDia" step="1">
+              </div>
+              <div class="field" id="grpSlotW" style="display:none;">
+                <label>Slot Width <span class="unit" data-u="len">mm</span></label>
+                <input type="number" id="inSlotW" step="1">
+              </div>
+            </div>
+            <div class="form-row" id="grpSlotH" style="display:none;">
+              <div class="field">
+                <label>Slot Height <span class="unit" data-u="len">mm</span></label>
+                <input type="number" id="inSlotH" step="1">
+              </div>
+              <div class="field">
+                <label>Port Count</label>
+                <input type="number" id="inPortQty" value="1" min="1" max="8" step="1">
+              </div>
+            </div>
+            <div class="form-row" id="grpBpFront" style="display:none;">
+              <div class="field">
+                <label>Front Chamber Vf <span class="unit" data-u="vol">L</span></label>
+                <input type="number" id="inVf" step="0.5">
+              </div>
+              <div class="field">
+                <label>Front Tuning Ff <span class="unit">Hz</span></label>
+                <input type="number" id="inFf" value="68" step="0.5">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Box Loss Ql</label>
+                <input type="number" id="inQl" value="7" step="0.5" min="2" max="30">
+              </div>
+              <div class="field">
+                <label>Series R (Cable/XO) <span class="unit">Ω</span></label>
+                <input type="number" id="inRg" value="0.2" step="0.05" min="0">
+              </div>
+            </div>
+          </div>
+
+          <!-- Horn Params (FLH / BLH) -->
+          <div id="hornParamsPanel">
+            <h3>Hornresp / AKABAK 48-Seg T-Matrix</h3>
+            <div class="form-row">
+              <div class="field">
+                <label>Flare Profile</label>
+                <select id="hornFlare">
+                  <option value="exp">Exponential</option>
+                  <option value="hypex" selected>Salmon Hypex (T-Factor)</option>
+                  <option value="tractrix">Tractrix</option>
+                  <option value="conical">Conical</option>
+                  <option value="cd">Constant Directivity (CD)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Hypex T-Factor</label>
+                <input type="number" id="inHypexT" value="0.7" step="0.1" min="0" max="2">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Throat Area S1 <span class="unit" data-u="area">cm²</span></label>
+                <input type="number" id="inS1" step="5">
+              </div>
+              <div class="field">
+                <label>Mouth Area S2 <span class="unit" data-u="area">cm²</span></label>
+                <input type="number" id="inS2" step="20">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Axial Length L12 <span class="unit" data-u="len">mm</span></label>
+                <input type="number" id="inL12" step="10">
+              </div>
+              <div class="field">
+                <label>Horn Width W <span class="unit" data-u="len">mm</span></label>
+                <input type="number" id="inHornW" step="5">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>Rear Chamber Vrc <span class="unit" data-u="vol">L</span></label>
+                <input type="number" id="inVrc" step="1">
+              </div>
+              <div class="field">
+                <label>Throat Chamber Vtc <span class="unit" data-u="vol">L</span></label>
+                <input type="number" id="inVtc" step="0.1">
+              </div>
+            </div>
+          </div>
+
+          <h3>BEM Baffle Diffraction &amp; Directivity</h3>
+          <label class="chk-row">
+            <input type="checkbox" id="chkBem" checked>
+            Enable 2D Axisymmetric BEM Baffle Step &amp; Off-Axis Model
+          </label>
+          <div class="form-row-3">
+            <div class="field">
+              <label>Baffle W <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="inBafW" step="10">
+            </div>
+            <div class="field">
+              <label>Baffle H <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="inBafH" step="10">
+            </div>
+            <div class="field">
+              <label>Angle θ <span class="unit">deg</span></label>
+              <input type="number" id="inAngle" value="0" min="0" max="90" step="5">
+            </div>
+          </div>
+        </div>
+
+        <!-- VACS POST-PROCESSING & SNAPSHOTS -->
+        <div class="card">
+          <h2>VACS Post-Processing &amp; Log</h2>
+          <div class="form-row">
+            <div class="field">
+              <label>Smoothing</label>
+              <select id="vacsSmooth">
+                <option value="0">None (Raw)</option>
+                <option value="24">1/24 Octave</option>
+                <option value="12" selected>1/12 Octave</option>
+                <option value="6">1/6 Octave</option>
+                <option value="3">1/3 Octave</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Trace Math</label>
+              <select id="vacsMath">
+                <option value="overlay">Overlay Sim + Ref</option>
+                <option value="diff">Sim − Ref (Delta dB)</option>
+                <option value="sum">Sim + Ref (Coherent Sum)</option>
+              </select>
+            </div>
+          </div>
+          <label class="chk-row">
+            <input type="checkbox" id="chkNorm"> Normalize SPL Curve to 0 dB Peak
+          </label>
+          <div class="btn-row">
+            <label class="btn btn-sm" style="cursor:pointer;">
+              Import Ref (.txt/.csv)
+              <input type="file" id="refFileInput" accept=".txt,.csv" style="display:none;">
+            </label>
+            <button class="btn btn-sm" id="btnClearRef">Clear Ref</button>
+            <button class="btn btn-sm btn-primary" id="btnSaveSnap">+ Save Snapshot</button>
+            <button class="btn btn-sm" id="btnExportReport">Export Report (.md)</button>
+          </div>
+          <div style="margin-top:8px;">
+            <input type="text" id="snapNote" placeholder="Engineering note (e.g. 'Hypex T=0.7, 2pi floor')">
+          </div>
+          <div id="snapList" style="margin-top:8px;max-height:150px;overflow-y:auto;"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: KPIs & VACS VISUALIZER -->
+      <div>
+        <div class="kpi-grid" id="kpiGrid"></div>
+
+        <div class="card">
+          <div class="plot-toolbar">
+            <div class="pill-bar" id="plotModeBar">
+              <button class="pill" data-mode="spl">SPL (dB)</button>
+              <button class="pill" data-mode="phase">Phase &amp; Group Delay</button>
+              <button class="pill" data-mode="excursion">Excursion vs Xmax</button>
+              <button class="pill" data-mode="impedance">Impedance |Z|</button>
+              <button class="pill" data-mode="velocity">Air Velocity</button>
+              <button class="pill" data-mode="flare">Horn Blueprint</button>
+              <button class="pill active" data-mode="both">Contour + Polar (Synced)</button>
+              <button class="pill" data-mode="contour">2D Contour</button>
+              <button class="pill" data-mode="polar">Polar Directivity</button>
+            </div>
+          </div>
+
+          <!-- Synchronized Frequency Color Controls (Blue=Low, Green=Mid-Low, Yellow=Mid-High, Red=High) -->
+          <div id="polarControls" class="sub-toolbar">
+            <span style="color:var(--accent);font-weight:700;">SYNCED FREQ BANDS (Hz):</span>
+            <label title="Lowest Frequency (Blue)"><span class="color-dot" style="background:#3b82f6;margin:0;"></span>Low <input type="number" id="polF1" value="250" min="20" max="18000"></label>
+            <label title="Mid-Low Frequency (Green)"><span class="color-dot" style="background:#22c55e;margin:0;"></span>Mid-L <input type="number" id="polF2" value="1000" min="20" max="18000"></label>
+            <label title="Mid-High Frequency (Yellow)"><span class="color-dot" style="background:#facc15;margin:0;"></span>Mid-H <input type="number" id="polF3" value="3000" min="20" max="18000"></label>
+            <label title="Highest Frequency (Red)"><span class="color-dot" style="background:#ef4444;margin:0;"></span>High <input type="number" id="polF4" value="8000" min="20" max="18000"></label>
+          </div>
+
+          <div id="contourControls" class="sub-toolbar">
+            <span style="color:var(--accent);font-weight:700;">CONTOUR PALETTE:</span>
+            <select id="contourColorMode">
+              <option value="freq_sync" selected>Frequency-Synced (Blue → Green → Yellow → Red)</option>
+              <option value="db_thermal">Classic dB Thermal (-24 dB Blue → 0 dB Red)</option>
+            </select>
+            <span style="color:var(--muted);">|</span>
+            <span style="color:var(--accent);font-weight:700;">ISOBARS:</span>
+            <label style="cursor:pointer;"><input type="checkbox" id="chkIso3" checked> -3 dB</label>
+            <label style="cursor:pointer;"><input type="checkbox" id="chkIso6" checked> -6 dB</label>
+            <label style="cursor:pointer;"><input type="checkbox" id="chkIso12" checked> -12 dB</label>
+            <label style="cursor:pointer;"><input type="checkbox" id="chkFreqLines" checked> Polar Freq Markers</label>
+          </div>
+
+          <div id="blueprintQuickBar" class="sub-toolbar" style="display:none;justify-content:space-between;">
+            <span style="color:var(--accent);font-weight:700;">DIMENSIONED 2D HORN FLARE BLUEPRINT</span>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm btn-primary" id="btnExportBP_Vacs">Save Blueprint (.PNG)</button>
+              <button class="btn btn-sm" id="btnPrintBP_Vacs">Print Blueprint</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="vacsCanvas" height="470"></canvas>
+            <div class="readout-bar" id="vacsReadout">
+              Move cursor over plot for live frequency / angle / dB readout.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: 3D WIREFRAME, BLUEPRINT, STL THROAT & CUT SHEET ==================== -->
+  <section id="tab-cad" class="tab-pane">
+    <div class="grid-cad">
+      <div>
+        <div class="card">
+          <div class="plot-toolbar">
+            <div class="pill-bar" id="viewModeBar">
+              <button class="pill active" data-vmode="wireframe">Cabinet Wireframe</button>
+              <button class="pill" data-vmode="stl">STL Throat Solid (Shaded)</button>
+              <button class="pill" data-vmode="blueprint">2D Horn Blueprint</button>
+            </div>
+            <div class="pill-bar" id="camPresetBar">
+              <button class="pill active" data-cam="iso">Iso</button>
+              <button class="pill" data-cam="side">Side Cutaway</button>
+              <button class="pill" data-cam="front">Front</button>
+              <button class="pill" data-cam="top">Top</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="cadCanvas" height="460"></canvas>
+            <div class="readout-bar" id="cadReadout">
+              Drag to orbit • Scroll to zoom • Driver &amp; horn geometry synced to active alignment
+            </div>
+          </div>
+        </div>
+
+        <!-- CUT SHEET & HORN STATIONS -->
+        <div class="card">
+          <h2>
+            <span>Fabrication Cut Sheet &amp; Horn Flare Stations</span>
+            <span class="btn-row" style="margin:0;">
+              <button class="btn btn-sm" id="btnExportBP_Cad">Blueprint (.PNG)</button>
+              <button class="btn btn-sm" id="btnPrintBP_Cad">Print Blueprint</button>
+              <button class="btn btn-sm" id="btnExportCutCSV">Cut Sheet (.csv)</button>
+              <button class="btn btn-sm btn-primary" id="btnExportDXF">Export 2D DXF (.dxf)</button>
+            </span>
+          </h2>
+          <div class="form-row-3" style="margin-bottom:10px;">
+            <div class="field">
+              <label>Panel Thickness <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="inWallThk" step="1">
+            </div>
+            <div class="field">
+              <label>Internal Width <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="inBoxW" step="5">
+            </div>
+            <div class="field">
+              <label>Internal Height <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="inBoxH" step="5">
+            </div>
+          </div>
+          <div class="scroll-table" id="cutSheetWrap"></div>
+          <div id="hornStationWrap" style="margin-top:12px;display:none;">
+            <h3>11-Station Horn Flare Coordinates</h3>
+            <div class="scroll-table" id="hornStationTable"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: PRINT-READY BINARY STL HORN THROAT EXPORTER -->
+      <div>
+        <div class="card">
+          <h2>3D-Print Binary .STL Horn Throat Exporter</h2>
+          <p style="color:var(--muted);font-size:12px;margin-bottom:10px;">
+            Generates a closed, watertight manifold solid directly from your active horn flare equations in canonical millimeters for PrusaSlicer, OrcaSlicer, Bambu Studio, Cura, or Fusion 360.
+          </p>
+          <div class="form-row">
+            <div class="field">
+              <label>Cross-Section</label>
+              <select id="stlShape">
+                <option value="rect">Rectangular (Constant W)</option>
+                <option value="round">Round / Axisymmetric</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Axial Rings (Resolution)</label>
+              <input type="number" id="stlRings" value="48" min="12" max="96" step="4">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Start Offset x₀ <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="stlX0" step="5">
+            </div>
+            <div class="field">
+              <label>Section Length Δx <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="stlLen" step="5">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Wall Thickness <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="stlWall" step="0.5">
+            </div>
+            <div class="field">
+              <label>Flange Thickness <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="stlFlangeThk" step="1">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Flange Margin <span class="unit" data-u="len">mm</span></label>
+              <input type="number" id="stlFlangeMargin" step="2">
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <label class="chk-row">
+                <input type="checkbox" id="stlFlangeOn" checked> Include Rear Mounting Flange
+              </label>
+            </div>
+          </div>
+
+          <h3>Live Manifold Print Stats</h3>
+          <div class="kpi-grid" id="stlStatsGrid" style="grid-template-columns:1fr 1fr;"></div>
+
+          <div class="btn-row" style="margin-top:10px;">
+            <button class="btn btn-amber" id="btnExportSTL" style="width:100%;justify-content:center;padding:10px;">
+              Download Print-Ready Horn Throat (.STL)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: REVERSE BOX-TO-DRIVER MATCHER ==================== -->
+  <section id="tab-matcher" class="tab-pane">
+    <div class="card">
+      <h2>Reverse Box-to-Driver Compatibility Matcher</h2>
+      <div class="form-row-3" style="max-width:720px;margin-bottom:12px;">
+        <div class="field">
+          <label>Target Enclosure Type</label>
+          <select id="matchType">
+            <option value="sealed">Sealed</option>
+            <option value="vented" selected>Vented / Ported</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Available Volume <span class="unit" data-u="vol">L</span></label>
+          <input type="number" id="matchVol" step="1">
+        </div>
+        <div class="field">
+          <label>Target Tuning Fb <span class="unit">Hz</span></label>
+          <input type="number" id="matchFb" value="35" step="1">
+        </div>
+      </div>
+      <div class="scroll-table" id="matcherTableWrap" style="max-height:460px;"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: DRIVER DATABASE (CSV) ==================== -->
+  <section id="tab-db" class="tab-pane">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Add / Edit Custom Driver (SI)</h2>
+        <div class="form-row">
+          <div class="field"><label>Brand</label><input type="text" id="dbBrand" placeholder="e.g. Image Dynamics"></div>
+          <div class="field"><label>Model</label><input type="text" id="dbModel" placeholder="e.g. IDMAX 12 D2"></div>
+        </div>
+        <div class="form-row-3">
+          <div class="field"><label>Size <span class="unit" data-u="len">mm</span></label><input type="number" id="dbSize" step="1"></div>
+          <div class="field"><label>Fs <span class="unit">Hz</span></label><input type="number" id="dbFs" step="0.5"></div>
+          <div class="field"><label>Re <span class="unit">Ω</span></label><input type="number" id="dbRe" step="0.1"></div>
+        </div>
+        <div class="form-row-3">
+          <div class="field"><label>Qms</label><input type="number" id="dbQms" step="0.05"></div>
+          <div class="field"><label>Qes</label><input type="number" id="dbQes" step="0.01"></div>
+          <div class="field"><label>Qts (auto)</label><input type="number" id="dbQts" step="0.01"></div>
+        </div>
+        <div class="form-row-3">
+          <div class="field"><label>Vas <span class="unit" data-u="vol">L</span></label><input type="number" id="dbVas" step="0.5"></div>
+          <div class="field"><label>Sd <span class="unit" data-u="area">cm²</span></label><input type="number" id="dbSd" step="1"></div>
+          <div class="field"><label>Xmax <span class="unit" data-u="len">mm</span></label><input type="number" id="dbXmax" step="0.5"></div>
+        </div>
+        <div class="form-row-3">
+          <div class="field"><label>Bl <span class="unit">T·m</span></label><input type="number" id="dbBl" step="0.1"></div>
+          <div class="field"><label>Le <span class="unit">mH</span></label><input type="number" id="dbLe" step="0.05"></div>
+          <div class="field"><label>Pe (RMS) <span class="unit">W</span></label><input type="number" id="dbPe" step="10"></div>
+        </div>
+        <div id="tsValidationMsg" style="margin:6px 0;font-size:11px;"></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnAddDriver">Save Driver to DB</button>
+          <button class="btn" id="btnLoadSelectedToForm">Load Selected</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Transducer Library (drivers.csv)</span>
+          <span class="btn-row" style="margin:0;">
+            <label class="btn btn-sm" style="cursor:pointer;">
+              Import drivers.csv
+              <input type="file" id="csvImportInput" accept=".csv" style="display:none;">
+            </label>
+            <button class="btn btn-sm btn-green" id="btnExportCSV">Export drivers.csv</button>
+          </span>
+        </h2>
+        <div class="scroll-table" id="dbTableWrap" style="max-height:460px;"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const RHO0 = 1.2041;
+  const C0 = 343.2;
+  const L_PER_FT3 = 28.316846592;
+  const MM_PER_IN = 25.4;
+  const CM2_PER_IN2 = 6.4516;
+
+  // UNIFIED FREQUENCY-TO-COLOR SPECTRUM (Low -> High):
+  // Blue (Lowest) -> Green (Mid-Low) -> Yellow (Mid-High) -> Red (Highest)
+  const BAND_COLORS = [
+    { name: 'Blue',   hex: '#3b82f6', rgb: [59, 130, 246] },  // F1: Lowest
+    { name: 'Green',  hex: '#22c55e', rgb: [34, 197, 94]  },  // F2: Mid-Low
+    { name: 'Yellow', hex: '#facc15', rgb: [250, 204, 21] },  // F3: Mid-High
+    { name: 'Red',    hex: '#ef4444', rgb: [239, 68, 68]  }   // F4: Highest
+  ];
+
+  const DEFAULT_DRIVERS = [
+    { brand:"Image Dynamics", model:"IDMAX 12 D2 (Series 4Ω)", size_mm:305, fs:24.9, re:3.6, qms:3.42, qes:0.39, qts:0.35, vas_l:74.5, sd_cm2:485, xmax_mm:24.4, bl:19.4, le_mh:2.1, pe:1000 },
+    { brand:"Dayton Audio", model:"RSS315HO-4 (12\")", size_mm:305, fs:27.9, re:3.3, qms:3.61, qes:0.44, qts:0.39, vas_l:41.5, sd_cm2:483, xmax_mm:12.3, bl:16.9, le_mh:1.35, pe:700 },
+    { brand:"B&C Speakers", model:"18TBW100 (18\" Horn/Sub)", size_mm:460, fs:33.0, re:5.1, qms:5.9, qes:0.34, qts:0.32, vas_l:206.0, sd_cm2:1210, xmax_mm:12.0, bl:26.5, le_mh:2.4, pe:1500 },
+    { brand:"Eminence", model:"Kappa Pro-15LF-2 (15\")", size_mm:381, fs:35.0, re:5.2, qms:6.28, qes:0.33, qts:0.31, vas_l:178.4, sd_cm2:856, xmax_mm:6.7, bl:20.6, le_mh:1.4, pe:600 },
+    { brand:"Fostex", model:"FE206En (8\" BLH Fullrange)", size_mm:200, fs:39.0, re:7.2, qms:4.85, qes:0.19, qts:0.18, vas_l:68.0, sd_cm2:208, xmax_mm:2.5, bl:10.9, le_mh:0.18, pe:90 },
+    { brand:"Tang Band", model:"W8-1772 (8\" Horn/BLH)", size_mm:203, fs:42.0, re:6.5, qms:4.40, qes:0.27, qts:0.25, vas_l:55.2, sd_cm2:214, xmax_mm:4.0, bl:10.4, le_mh:0.25, pe:80 },
+    { brand:"SB Acoustics", model:"SB17MFC35-8 (6.5\" Midwoofer)", size_mm:170, fs:36.0, re:6.1, qms:5.2, qes:0.40, qts:0.37, vas_l:23.0, sd_cm2:118, xmax_mm:5.5, bl:7.6, le_mh:0.55, pe:60 },
+    { brand:"Peerless", model:"XXLS-P830845 (12\")", size_mm:305, fs:23.5, re:5.8, qms:7.6, qes:0.34, qts:0.33, vas_l:110.0, sd_cm2:466, xmax_mm:12.5, bl:16.8, le_mh:2.9, pe:350 }
+  ];
+
+  const state = {
+    unit: 'metric',
+    prec: 1,
+    drivers: JSON.parse(JSON.stringify(DEFAULT_DRIVERS)),
+    driverIdx: 2,
+    encType: 'flh',
+    power: 100,
+    solidAngle: 2,
+    vb_l: 85,
+    fb: 34,
+    portType: 'round',
+    portDia_mm: 102,
+    slotW_mm: 300,
+    slotH_mm: 35,
+    portQty: 1,
+    vf_l: 40,
+    ff: 68,
+    ql: 7,
+    rg: 0.2,
+    hornFlare: 'hypex',
+    hypexT: 0.7,
+    s1_cm2: 420,
+    s2_cm2: 3600,
+    l12_mm: 1100,
+    hornW_mm: 480,
+    vrc_l: 45,
+    vtc_l: 2.5,
+    bemEnabled: true,
+    bafW_mm: 520,
+    bafH_mm: 680,
+    angleDeg: 0,
+    plotMode: 'both', // Default to synchronized Contour + Polar view
+    smoothOct: 12,
+    traceMath: 'overlay',
+    normalize: false,
+    refCurve: null,
+    snapshots: [],
+    polarFreqs: [250, 1000, 3000, 8000],
+    contourColorMode: 'freq_sync',
+    iso3: true,
+    iso6: true,
+    iso12: true,
+    freqLines: true,
+    viewMode: 'wireframe',
+    camYaw: -0.62,
+    camPitch: 0.36,
+    camZoom: 1.0,
+    wallThk_mm: 18,
+    boxW_mm: 480,
+    boxH_mm: 560,
+    stlShape: 'rect',
+    stlRings: 48,
+    stlX0_mm: 0,
+    stlLen_mm: 150,
+    stlWall_mm: 4.5,
+    stlFlangeOn: true,
+    stlFlangeMargin_mm: 24,
+    stlFlangeThk_mm: 8
+  };
+
+  // Interpolate exact RGB for any frequency f (Hz) anchored to the 4 Polar frequencies:
+  // F1 -> Blue, F2 -> Green, F3 -> Yellow, F4 -> Red
+  function freqToBaseRGB(f) {
+    const anchors = state.polarFreqs
+      .map((freq, idx) => ({ f: Math.max(15, freq), rgb: BAND_COLORS[idx].rgb }))
+      .sort((a, b) => a.f - b.f);
+
+    if (f <= anchors[0].f) return anchors[0].rgb;
+    if (f >= anchors[anchors.length - 1].f) return anchors[anchors.length - 1].rgb;
+
+    const lf = Math.log10(f);
+    for (let i = 0; i < anchors.length - 1; i++) {
+      const a = anchors[i], b = anchors[i + 1];
+      if (f >= a.f && f <= b.f) {
+        const la = Math.log10(a.f), lb = Math.log10(b.f);
+        const t = (lf - la) / ((lb - la) || 1e-9);
+        return [
+          Math.round(a.rgb[0] + (b.rgb[0] - a.rgb[0]) * t),
+          Math.round(a.rgb[1] + (b.rgb[1] - a.rgb[1]) * t),
+          Math.round(a.rgb[2] + (b.rgb[2] - a.rgb[2]) * t)
+        ];
+      }
+    }
+    return anchors[anchors.length - 1].rgb;
+  }
+
+  // Contour cell color:
+  // - freq_sync: Hue = Frequency (Blue -> Green -> Yellow -> Red), Brightness = Relative SPL (0 dB vivid -> -24 dB dark)
+  // - db_thermal: Classic Jet/Thermal dB colormap
+  function contourCellColor(f, relDb) {
+    const clamped = Math.max(-24, Math.min(0, relDb));
+    const norm = (clamped + 24) / 24; // 0 (-24 dB) .. 1 (0 dB)
+    if (state.contourColorMode === 'freq_sync') {
+      const [r0, g0, b0] = freqToBaseRGB(f);
+      // Gamma-shaped intensity so 0..-6 dB pops brightly and -18..-24 dB fades cleanly into dark background
+      const gain = 0.08 + 0.92 * Math.pow(norm, 1.25);
+      return `rgb(${Math.round(r0 * gain)},${Math.round(g0 * gain)},${Math.round(b0 * gain)})`;
+    } else {
+      const r = Math.round(255 * Math.min(1, Math.max(0, 1.5 - Math.abs(4 * norm - 3.1))));
+      const g = Math.round(255 * Math.min(1, Math.max(0, 1.5 - Math.abs(4 * norm - 2.0))));
+      const b = Math.round(255 * Math.min(1, Math.max(0, 1.5 - Math.abs(4 * norm - 0.9))));
+      return `rgb(${r},${g},${b})`;
+    }
+  }
+
+  const C = {
+    add: (a, b) => [a[0]+b[0], a[1]+b[1]],
+    sub: (a, b) => [a[0]-b[0], a[1]-b[1]],
+    mul: (a, b) => [a[0]*b[0]-a[1]*b[1], a[0]*b[1]+a[1]*b[0]],
+    div: (a, b) => {
+      const d = b[0]*b[0] + b[1]*b[1] || 1e-30;
+      return [(a[0]*b[0]+a[1]*b[1])/d, (a[1]*b[0]-a[0]*b[1])/d];
+    },
+    abs: a => Math.hypot(a[0], a[1]),
+    arg: a => Math.atan2(a[1], a[0]),
+    scale: (a, s) => [a[0]*s, a[1]*s],
+    inv: a => {
+      const d = a[0]*a[0] + a[1]*a[1] || 1e-30;
+      return [a[0]/d, -a[1]/d];
+    }
+  };
+
+  function besselJ1(x) {
+    if (Math.abs(x) < 1e-8) return 0;
+    const ax = Math.abs(x);
+    if (ax < 8.0) {
+      const y = x * x;
+      const ans1 = x * (72362614232.0 + y * (-7895059235.0 + y * (242396853.1 + y * (-2972611.439 + y * (15704.48260 + y * (-30.16036606))))));
+      const ans2 = 144725228442.0 + y * (2300535178.0 + y * (18583304.74 + y * (99447.43394 + y * (376.9991397 + y))));
+      return ans1 / ans2;
+    } else {
+      const z = 8.0 / ax, y = z * z, xx = ax - 2.356194491;
+      const ans1 = 1.0 + y * (0.183105e-2 + y * (-0.3516396496e-4 + y * (0.2457520174e-5 + y * (-0.240337019e-6))));
+      const ans2 = 0.04687499995 + y * (-0.2002690873e-3 + y * (0.8449199096e-5 + y * (-0.88228987e-6 + y * 0.105787412e-6)));
+      const ans = Math.sqrt(0.636619772 / ax) * (Math.cos(xx) * ans1 - z * Math.sin(xx) * ans2);
+      return x < 0 ? -ans : ans;
+    }
+  }
+
+  function radImpedance(k, S, solidAngleFactor) {
+    const a = Math.sqrt(S / Math.PI);
+    const ka = k * a;
+    const scale = 2 / solidAngleFactor;
+    const Rr = (RHO0 * C0 / S) * scale * (1 - besselJ1(2 * ka) / (ka || 1e-9));
+    const x2 = ka * ka;
+    const Xr = (RHO0 * C0 / S) * scale * ((8 / (3 * Math.PI)) * ka / Math.sqrt(1 + 0.48 * x2 + 0.05 * x2 * x2));
+    return [Math.max(1e-6, Rr), Xr];
+  }
+
+  function hornAreaAt(x_m) {
+    const S1 = state.s1_cm2 * 1e-4;
+    const S2 = state.s2_cm2 * 1e-4;
+    const L = Math.max(0.05, state.l12_mm * 1e-3);
+    const u = Math.max(0, Math.min(1, x_m / L));
+    const ratio = Math.max(1.01, S2 / S1);
+    const flare = state.hornFlare;
+
+    if (flare === 'conical') {
+      const r1 = Math.sqrt(S1), r2 = Math.sqrt(S2);
+      const r = r1 + (r2 - r1) * u;
+      return r * r;
+    }
+    if (flare === 'exp') {
+      const m = Math.log(ratio) / L;
+      return S1 * Math.exp(m * x_m);
+    }
+    if (flare === 'hypex') {
+      const T = Math.max(0, Math.min(2, state.hypexT));
+      const target = Math.sqrt(ratio);
+      let lo = 0, hi = 20;
+      for (let i = 0; i < 36; i++) {
+        const mid = 0.5 * (lo + hi);
+        const val = Math.cosh(mid) + T * Math.sinh(mid);
+        if (val < target) lo = mid; else hi = mid;
+      }
+      const mHalfL = 0.5 * (lo + hi);
+      const arg = mHalfL * u;
+      const g = Math.cosh(arg) + T * Math.sinh(arg);
+      return S1 * g * g;
+    }
+    if (flare === 'tractrix') {
+      const R1 = Math.sqrt(S1 / Math.PI), R2 = Math.sqrt(S2 / Math.PI);
+      const xMax = R2 * Math.log((R2 + Math.sqrt(Math.max(0, R2*R2 - R1*R1))) / R1) - Math.sqrt(Math.max(0, R2*R2 - R1*R1));
+      const xTarget = (1 - u) * xMax;
+      let lo = R1, hi = R2;
+      for (let i = 0; i < 32; i++) {
+        const r = 0.5 * (lo + hi);
+        const sq = Math.sqrt(Math.max(0, R2*R2 - r*r));
+        const xVal = R2 * Math.log((R2 + sq) / r) - sq;
+        if (xVal > xTarget) lo = r; else hi = r;
+      }
+      const r = 0.5 * (lo + hi);
+      return Math.PI * r * r;
+    }
+    const uSplit = 0.35;
+    const Ssplit = S1 * Math.pow(ratio, 0.28);
+    if (u <= uSplit) {
+      const m = Math.log(Ssplit / S1) / (uSplit * L);
+      return S1 * Math.exp(m * x_m);
+    } else {
+      const rA = Math.sqrt(Ssplit), rB = Math.sqrt(S2);
+      const t = (u - uSplit) / (1 - uSplit);
+      const r = rA + (rB - rA) * t;
+      return r * r;
+    }
+  }
+
+  function buildFrequencies() {
+    const freqs = [];
+    const fMin = 15, fMax = 20000, N = 220;
+    const logMin = Math.log10(fMin), logMax = Math.log10(fMax);
+    for (let i = 0; i < N; i++) {
+      freqs.push(Math.pow(10, logMin + (logMax - logMin) * i / (N - 1)));
+    }
+    return freqs;
+  }
+
+  function bemBaffleFactor(f, angleDeg, driverRad_m) {
+    if (!state.bemEnabled) return [1, 0];
+    const k = 2 * Math.PI * f / C0;
+    const W = Math.max(0.1, state.bafW_mm * 1e-3);
+    const H = Math.max(0.1, state.bafH_mm * 1e-3);
+    const Rb = 0.5 * Math.sqrt(W * H / Math.PI) * 1.15;
+    const kR = k * Rb;
+    const stepMag = 0.5 + 0.5 * (kR * kR) / (kR * kR + 1.45);
+    const ripple = 1 + 0.11 * Math.sin(2.1 * kR) * Math.exp(-0.22 * kR);
+    const th = Math.abs(angleDeg) * Math.PI / 180;
+    const arg = k * driverRad_m * Math.sin(th);
+    const dir = arg < 1e-5 ? 1.0 : Math.abs(2 * besselJ1(arg) / arg);
+    const wrapAtten = Math.pow(Math.cos(th * 0.5), 0.45 * Math.min(1, kR / 2));
+    const phase = -0.35 * Math.atan(kR);
+    const mag = Math.max(0.03, stepMag * ripple * Math.max(0.05, dir) * wrapAtten);
+    return [mag * Math.cos(phase), mag * Math.sin(phase)];
+  }
+
+  function solveSystem(angleOverride = null) {
+    const d = state.drivers[state.driverIdx];
+    const freqs = buildFrequencies();
+    const Sd = d.sd_cm2 * 1e-4;
+    const Vas = d.vas_l * 1e-3;
+    const Cms = Vas / (RHO0 * C0 * C0 * Sd * Sd);
+    const ws = 2 * Math.PI * d.fs;
+    const Mms = 1 / (ws * ws * Cms);
+    const Rms = Math.sqrt(Mms / Cms) / d.qms;
+    const Bl = d.bl;
+    const Re = d.re + state.rg;
+    const Le = d.le_mh * 1e-3;
+    const Vdrive = Math.sqrt(state.power * d.re);
+    const drvRad = Math.sqrt(Sd / Math.PI);
+    const ang = angleOverride !== null ? angleOverride : state.angleDeg;
+
+    const spl = [], phase = [], gd = [], exc = [], imp = [], vel = [];
+    const type = state.encType;
+
+    let Sp = Math.PI * Math.pow((state.portDia_mm * 1e-3) / 2, 2) * state.portQty;
+    if (state.portType === 'slot') {
+      Sp = (state.slotW_mm * 1e-3) * (state.slotH_mm * 1e-3) * state.portQty;
+    }
+    const Vb = Math.max(0.001, state.vb_l * 1e-3);
+    const Cab = Vb / (RHO0 * C0 * C0);
+    const wb = 2 * Math.PI * state.fb;
+    const Map = 1 / (wb * wb * Cab);
+    const portLen_m = Math.max(0.01, (Map * Sp / RHO0) - 0.82 * Math.sqrt(Sp / Math.PI));
+
+    const Vf = Math.max(0.001, state.vf_l * 1e-3);
+    const Caf = Vf / (RHO0 * C0 * C0);
+    const wf = 2 * Math.PI * state.ff;
+    const Maf = 1 / (wf * wf * Caf);
+
+    const Nseg = 48;
+    const Lhorn = Math.max(0.05, state.l12_mm * 1e-3);
+    const dx = Lhorn / Nseg;
+    const S1 = state.s1_cm2 * 1e-4;
+    const S2 = state.s2_cm2 * 1e-4;
+    const segAreas = [];
+    for (let i = 0; i <= Nseg; i++) segAreas.push(hornAreaAt(i * dx));
+    const Carc = Math.max(1e-9, (state.vrc_l * 1e-3) / (RHO0 * C0 * C0));
+    const Catc = Math.max(1e-10, (state.vtc_l * 1e-3) / (RHO0 * C0 * C0));
+
+    let prevPhase = 0;
+    for (let i = 0; i < freqs.length; i++) {
+      const f = freqs[i];
+      const w = 2 * Math.PI * f;
+      const k = w / C0;
+
+      const Ze = [Re, w * Le];
+      const Zma = [Rms / (Sd * Sd), (w * Mms - 1 / (w * Cms)) / (Sd * Sd)];
+      const Bl2_Sd2 = (Bl * Bl) / (Sd * Sd);
+      const Zem_a = C.scale(C.inv(Ze), Bl2_Sd2);
+
+      let Urad = [0, 0];
+      let Ud = [0, 0];
+      let Up_vel = 0;
+      let Ztot_e = Ze;
+
+      if (type === 'sealed') {
+        const Zcab = [1 / (w * Cab * state.ql), -1 / (w * Cab)];
+        const Zrad = radImpedance(k, Sd, state.solidAngle);
+        const Za_tot = C.add(C.add(Zma, Zcab), Zrad);
+        const Zall = C.add(Za_tot, Zem_a);
+        const Pa_drive = C.scale(C.inv(Ze), Vdrive * Bl / Sd);
+        Ud = C.div(Pa_drive, Zall);
+        Urad = Ud;
+        Ztot_e = C.add(Ze, C.scale(C.inv(Za_tot), Bl2_Sd2));
+      } else if (type === 'vented') {
+        const Ral = state.ql / (wb * Cab);
+        const Rap = (wb * Map) / 15;
+        const Zp = [Rap, w * Map];
+        const Zc = [0, -1 / (w * Cab)];
+        const Ybox = C.add(C.add(C.inv(Zc), [1/Ral, 0]), C.inv(Zp));
+        const Zbox = C.inv(Ybox);
+        const Zrad = radImpedance(k, Sd, state.solidAngle);
+        const Za_tot = C.add(C.add(Zma, Zbox), Zrad);
+        const Zall = C.add(Za_tot, Zem_a);
+        const Pa_drive = C.scale(C.inv(Ze), Vdrive * Bl / Sd);
+        Ud = C.div(Pa_drive, Zall);
+        const Pbox = C.mul(Ud, Zbox);
+        const Up = C.div(Pbox, Zp);
+        Urad = C.sub(Ud, Up);
+        Up_vel = C.abs(Up) / Sp;
+        Ztot_e = C.add(Ze, C.scale(C.inv(Za_tot), Bl2_Sd2));
+      } else if (type === 'bp4') {
+        const Zrear = [1 / (w * Cab * state.ql), -1 / (w * Cab)];
+        const Rapf = (wf * Maf) / 14;
+        const Zpf = [Rapf, w * Maf];
+        const Zcf = [0, -1 / (w * Caf)];
+        const Zfront = C.inv(C.add(C.inv(Zcf), C.inv(Zpf)));
+        const Za_tot = C.add(C.add(Zma, Zrear), Zfront);
+        const Zall = C.add(Za_tot, Zem_a);
+        const Pa_drive = C.scale(C.inv(Ze), Vdrive * Bl / Sd);
+        Ud = C.div(Pa_drive, Zall);
+        const Pfront = C.mul(Ud, Zfront);
+        const Upf = C.div(Pfront, Zpf);
+        Urad = Upf;
+        Up_vel = C.abs(Upf) / Sp;
+        Ztot_e = C.add(Ze, C.scale(C.inv(Za_tot), Bl2_Sd2));
+      } else if (type === 'bp6') {
+        const Rapr = (wb * Map) / 14;
+        const Zpr = [Rapr, w * Map];
+        const Zcr = [0, -1 / (w * Cab)];
+        const Zrear = C.inv(C.add(C.inv(Zcr), C.inv(Zpr)));
+
+        const Rapf = (wf * Maf) / 14;
+        const Zpf = [Rapf, w * Maf];
+        const Zcf = [0, -1 / (w * Caf)];
+        const Zfront = C.inv(C.add(C.inv(Zcf), C.inv(Zpf)));
+
+        const Za_tot = C.add(C.add(Zma, Zrear), Zfront);
+        const Zall = C.add(Za_tot, Zem_a);
+        const Pa_drive = C.scale(C.inv(Ze), Vdrive * Bl / Sd);
+        Ud = C.div(Pa_drive, Zall);
+        const Upr = C.div(C.mul(Ud, Zrear), Zpr);
+        const Upf = C.div(C.mul(Ud, Zfront), Zpf);
+        Urad = C.sub(Upf, Upr);
+        Up_vel = Math.max(C.abs(Upf), C.abs(Upr)) / Sp;
+        Ztot_e = C.add(Ze, C.scale(C.inv(Za_tot), Bl2_Sd2));
+      } else {
+        const Zm = radImpedance(k, S2, state.solidAngle);
+        let A = [1,0], B = [0,0], Cm = [0,0], D = [1,0];
+        const ckd = Math.cos(k * dx), skd = Math.sin(k * dx);
+        for (let s = 0; s < Nseg; s++) {
+          const Smid = 0.5 * (segAreas[s] + segAreas[s+1]);
+          const Zc_seg = RHO0 * C0 / Smid;
+          const a = [ckd, 0], b = [0, Zc_seg * skd], c = [0, skd / Zc_seg], d_ = [ckd, 0];
+          const nA = C.add(C.mul(A, a), C.mul(B, c));
+          const nB = C.add(C.mul(A, b), C.mul(B, d_));
+          const nC = C.add(C.mul(Cm, a), C.mul(D, c));
+          const nD = C.add(C.mul(Cm, b), C.mul(D, d_));
+          A = nA; B = nB; Cm = nC; D = nD;
+        }
+        const numZ = C.add(C.mul(A, Zm), B);
+        const denZ = C.add(C.mul(Cm, Zm), D);
+        const Zhorn = C.div(numZ, denZ);
+        const Ytc = [0, w * Catc];
+        const Zth_loaded = C.inv(C.add(C.inv(Zhorn), Ytc));
+
+        if (type === 'flh') {
+          const Zrc = [1 / (w * Carc * state.ql), -1 / (w * Carc)];
+          const Za_tot = C.add(C.add(Zma, Zrc), Zth_loaded);
+          const Zall = C.add(Za_tot, Zem_a);
+          const Pa_drive = C.scale(C.inv(Ze), Vdrive * Bl / Sd);
+          Ud = C.div(Pa_drive, Zall);
+          const Pth = C.mul(Ud, Zth_loaded);
+          const Uth = C.div(Pth, Zhorn);
+          const Umouth = C.div(Uth, denZ);
+          Urad = Umouth;
+          Up_vel = C.abs(Uth) / S1;
+          Ztot_e = C.add(Ze, C.scale(C.inv(Za_tot), Bl2_Sd2));
+        } else {
+          const Zrad_f = radImpedance(k, Sd, state.solidAngle);
+          const Za_tot = C.add(C.add(Zma, Zrad_f), Zth_loaded);
+          const Zall = C.add(Za_tot, Zem_a);
+          const Pa_drive = C.scale(C.inv(Ze), Vdrive * Bl / Sd);
+          Ud = C.div(Pa_drive, Zall);
+          const Pth = C.mul(Ud, Zth_loaded);
+          const Uth = C.div(Pth, Zhorn);
+          const Umouth = C.div(Uth, denZ);
+          Urad = C.sub(Ud, Umouth);
+          Up_vel = C.abs(Uth) / S1;
+          Ztot_e = C.add(Ze, C.scale(C.inv(Za_tot), Bl2_Sd2));
+        }
+      }
+
+      const spaceGain = Math.sqrt(2 / state.solidAngle);
+      let p1m = C.mul([0, w * RHO0 * spaceGain / (2 * Math.PI)], Urad);
+
+      const effRad = (type === 'flh') ? Math.sqrt(S2 / Math.PI) : drvRad;
+      const bem = bemBaffleFactor(f, ang, effRad);
+      p1m = C.mul(p1m, bem);
+
+      const pMag = Math.max(1e-9, C.abs(p1m));
+      const splDb = 20 * Math.log10(pMag / 20e-6);
+      const phDeg = C.arg(p1m) * 180 / Math.PI;
+
+      let dPh = phDeg - prevPhase;
+      while (dPh > 180) dPh -= 360;
+      while (dPh < -180) dPh += 360;
+      const gdMs = i === 0 ? 0 : Math.max(-20, Math.min(80, -(dPh * Math.PI / 180) / (2 * Math.PI * (f - freqs[i-1])) * 1000));
+      prevPhase = phDeg;
+
+      const xPeak_mm = (Math.SQRT2 * C.abs(Ud) / (w * Sd)) * 1000;
+
+      spl.push(splDb);
+      phase.push(phDeg);
+      gd.push(gdMs);
+      exc.push(xPeak_mm);
+      imp.push(C.abs(Ztot_e));
+      vel.push(Up_vel);
+    }
+
+    let maxSpl = -999, maxExc = 0, maxVel = 0, minImp = 999;
+    for (let i = 0; i < freqs.length; i++) {
+      if (freqs[i] >= 25 && freqs[i] <= 400 && spl[i] > maxSpl) maxSpl = spl[i];
+      if (exc[i] > maxExc) maxExc = exc[i];
+      if (vel[i] > maxVel) maxVel = vel[i];
+      if (imp[i] < minImp) minImp = imp[i];
+    }
+    let pbSum = 0, pbCnt = 0;
+    for (let i = 0; i < freqs.length; i++) {
+      if (freqs[i] >= 80 && freqs[i] <= 200) { pbSum += spl[i]; pbCnt++; }
+    }
+    const refLvl = pbCnt ? pbSum / pbCnt : maxSpl;
+    let f3 = freqs[0];
+    for (let i = 0; i < freqs.length; i++) {
+      if (spl[i] >= refLvl - 3) { f3 = freqs[i]; break; }
+    }
+
+    return { freqs, spl, phase, gd, exc, imp, vel, f3, refLvl, maxSpl, maxExc, maxVel, minImp, portLen_mm: portLen_m * 1000, Sp_cm2: Sp * 1e4 };
+  }
+
+  let dirCache = null;
+  function buildDirectivityCache() {
+    const posAngles = [];
+    for (let a = 0; a <= 90; a += 5) posAngles.push(a);
+    const sims = posAngles.map(a => solveSystem(a));
+    const freqs = sims[0].freqs;
+    const onAxis = sims[0].spl;
+    const relGrid = sims.map(s => s.spl.map((v, i) => v - onAxis[i]));
+
+    function crossingAngle(c, thresholdDb) {
+      for (let r = 1; r < posAngles.length; r++) {
+        const v0 = relGrid[r-1][c], v1 = relGrid[r][c];
+        if (v1 <= thresholdDb) {
+          const t = (thresholdDb - v0) / ((v1 - v0) || -1e-9);
+          return posAngles[r-1] + Math.max(0, Math.min(1, t)) * (posAngles[r] - posAngles[r-1]);
+        }
+      }
+      return 90;
+    }
+
+    const iso3 = freqs.map((_, c) => crossingAngle(c, -3));
+    const iso6 = freqs.map((_, c) => crossingAngle(c, -6));
+    const iso12 = freqs.map((_, c) => crossingAngle(c, -12));
+
+    dirCache = { posAngles, sims, freqs, onAxis, relGrid, iso3, iso6, iso12 };
+    return dirCache;
+  }
+
+  function smoothArray(freqs, vals, octFrac) {
+    if (!octFrac || octFrac <= 0) return vals.slice();
+    const halfFactor = Math.pow(2, 0.5 / octFrac);
+    return vals.map((_, i) => {
+      const f0 = freqs[i], fLo = f0 / halfFactor, fHi = f0 * halfFactor;
+      let sum = 0, cnt = 0;
+      for (let j = 0; j < freqs.length; j++) {
+        if (freqs[j] >= fLo && freqs[j] <= fHi) { sum += vals[j]; cnt++; }
+      }
+      return cnt ? sum / cnt : vals[i];
+    });
+  }
+
+  function interpRef(f) {
+    if (!state.refCurve || !state.refCurve.points.length) return null;
+    const pts = state.refCurve.points;
+    if (f <= pts[0].f) return pts[0].db;
+    if (f >= pts[pts.length-1].f) return pts[pts.length-1].db;
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (f >= pts[i].f && f <= pts[i+1].f) {
+        const t = (Math.log(f) - Math.log(pts[i].f)) / (Math.log(pts[i+1].f) - Math.log(pts[i].f) || 1e-9);
+        return pts[i].db + t * (pts[i+1].db - pts[i].db);
+      }
+    }
+    return null;
+  }
+
+  const fmt = v => Number(v).toFixed(state.prec);
+  const volToDisp = l => state.unit === 'metric' ? l : l / L_PER_FT3;
+  const volFromDisp = v => state.unit === 'metric' ? v : v * L_PER_FT3;
+  const lenToDisp = mm => state.unit === 'metric' ? mm : mm / MM_PER_IN;
+  const lenFromDisp = v => state.unit === 'metric' ? v : v * MM_PER_IN;
+  const areaToDisp = cm2 => state.unit === 'metric' ? cm2 : cm2 / CM2_PER_IN2;
+  const areaFromDisp = v => state.unit === 'metric' ? v : v * CM2_PER_IN2;
+  const uVol = () => state.unit === 'metric' ? 'L' : 'ft³';
+  const uLen = () => state.unit === 'metric' ? 'mm' : 'in';
+  const uArea = () => state.unit === 'metric' ? 'cm²' : 'in²';
+
+  function buildHornThroatSTLMesh() {
+    const Ltot = Math.max(50, state.l12_mm);
+    const x0 = Math.max(0, Math.min(Ltot - 10, state.stlX0_mm));
+    const len = Math.max(10, Math.min(Ltot - x0, state.stlLen_mm));
+    const wall = Math.max(1.2, state.stlWall_mm);
+    const rings = Math.max(12, Math.min(96, Math.round(state.stlRings)));
+    const isRound = state.stlShape === 'round';
+    const W = Math.max(40, state.hornW_mm);
+    const Ncirc = isRound ? 48 : 4;
+    const flangeOn = state.stlFlangeOn;
+    const flangeM = Math.max(4, state.stlFlangeMargin_mm);
+    const flangeT = Math.max(2, state.stlFlangeThk_mm);
+
+    function ringPoints(x_mm, offset_mm) {
+      const S_mm2 = hornAreaAt(x_mm * 1e-3) * 1e6;
+      const pts = [];
+      if (isRound) {
+        const r = Math.sqrt(S_mm2 / Math.PI) + offset_mm;
+        for (let j = 0; j < Ncirc; j++) {
+          const th = (2 * Math.PI * j) / Ncirc;
+          pts.push([x_mm - x0, r * Math.cos(th), r * Math.sin(th)]);
+        }
+      } else {
+        const hHalf = (S_mm2 / W) * 0.5 + offset_mm;
+        const wHalf = W * 0.5 + offset_mm;
+        pts.push([x_mm - x0,  wHalf,  hHalf]);
+        pts.push([x_mm - x0, -wHalf,  hHalf]);
+        pts.push([x_mm - x0, -wHalf, -hHalf]);
+        pts.push([x_mm - x0,  wHalf, -hHalf]);
+      }
+      return pts;
+    }
+
+    const innerRings = [];
+    const outerRings = [];
+    for (let i = 0; i <= rings; i++) {
+      const xm = x0 + (len * i) / rings;
+      innerRings.push(ringPoints(xm, 0));
+      outerRings.push(ringPoints(xm, wall));
+    }
+
+    const tris = [];
+    const pushQuad = (a, b, c, d) => {
+      tris.push([a, b, c]);
+      tris.push([a, c, d]);
     };
 
-    function loadDrivers() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    for (let i = 0; i < rings; i++) {
+      const r0 = innerRings[i], r1 = innerRings[i+1];
+      for (let j = 0; j < Ncirc; j++) {
+        const jn = (j + 1) % Ncirc;
+        pushQuad(r0[j], r0[jn], r1[jn], r1[j]);
+      }
+    }
+    for (let i = 0; i < rings; i++) {
+      const r0 = outerRings[i], r1 = outerRings[i+1];
+      for (let j = 0; j < Ncirc; j++) {
+        const jn = (j + 1) % Ncirc;
+        pushQuad(r0[j], r1[j], r1[jn], r0[jn]);
+      }
+    }
+    {
+      const ri = innerRings[rings], ro = outerRings[rings];
+      for (let j = 0; j < Ncirc; j++) {
+        const jn = (j + 1) % Ncirc;
+        pushQuad(ri[j], ro[j], ro[jn], ri[jn]);
+      }
+    }
+    if (!flangeOn) {
+      const ri = innerRings[0], ro = outerRings[0];
+      for (let j = 0; j < Ncirc; j++) {
+        const jn = (j + 1) % Ncirc;
+        pushQuad(ri[j], ri[jn], ro[jn], ro[j]);
+      }
+    } else {
+      const flRear = ringPoints(x0, wall + flangeM);
+      const flFront = ringPoints(x0, wall + flangeM).map(p => [flangeT, p[1], p[2]]);
+      const flInnerFront = ringPoints(x0, wall).map(p => [flangeT, p[1], p[2]]);
+      const ri0 = innerRings[0];
+      const ro0 = outerRings[0];
+      for (let j = 0; j < Ncirc; j++) {
+        const jn = (j + 1) % Ncirc;
+        pushQuad(ri0[j], ri0[jn], flRear[jn], flRear[j]);
+        pushQuad(flRear[j], flFront[j], flFront[jn], flRear[jn]);
+        pushQuad(flInnerFront[j], flFront[j], flFront[jn], flInnerFront[jn]);
+        pushQuad(ro0[j], flInnerFront[j], flInnerFront[jn], ro0[jn]);
+      }
+    }
+
+    let minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9, minZ=1e9, maxZ=-1e9;
+    let vol6 = 0;
+    for (const [a, b, c] of tris) {
+      for (const p of [a, b, c]) {
+        if (p[0]<minX) minX=p[0]; if (p[0]>maxX) maxX=p[0];
+        if (p[1]<minY) minY=p[1]; if (p[1]>maxY) maxY=p[1];
+        if (p[2]<minZ) minZ=p[2]; if (p[2]>maxZ) maxZ=p[2];
+      }
+      vol6 += a[0]*(b[1]*c[2]-b[2]*c[1]) - a[1]*(b[0]*c[2]-b[2]*c[0]) + a[2]*(b[0]*c[1]-b[1]*c[0]);
+    }
+    const vol_cm3 = Math.abs(vol6 / 6) / 1000;
+    const pla_g = vol_cm3 * 1.24;
+
+    return {
+      tris,
+      bbox: { dx: maxX - minX, dy: maxY - minY, dz: maxZ - minZ, minX, maxX, minY, maxY, minZ, maxZ },
+      triCount: tris.length,
+      vol_cm3,
+      pla_g
+    };
+  }
+
+  function downloadBinarySTL() {
+    const mesh = buildHornThroatSTLMesh();
+    const buf = new ArrayBuffer(84 + mesh.triCount * 50);
+    const view = new DataView(buf);
+    const hdr = `TransducerLab Horn Throat ${state.hornFlare.toUpperCase()} (${state.stlShape}) units:mm`;
+    for (let i = 0; i < 80; i++) view.setUint8(i, i < hdr.length ? hdr.charCodeAt(i) : 32);
+    view.setUint32(80, mesh.triCount, true);
+    let off = 84;
+    for (const [a, b, c] of mesh.tris) {
+      const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2];
+      const vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+      let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      view.setFloat32(off, nx, true); off += 4;
+      view.setFloat32(off, ny, true); off += 4;
+      view.setFloat32(off, nz, true); off += 4;
+      for (const p of [a, b, c]) {
+        view.setFloat32(off, p[0], true); off += 4;
+        view.setFloat32(off, p[1], true); off += 4;
+        view.setFloat32(off, p[2], true); off += 4;
+      }
+      view.setUint16(off, 0, true); off += 2;
+    }
+    const blob = new Blob([buf], { type: 'application/octet-stream' });
+    triggerDownload(blob, `TransducerLab_Throat_${state.hornFlare}_${state.stlShape}.stl`);
+    toast(`Exported binary STL (${mesh.triCount} triangles, ${mesh.vol_cm3.toFixed(1)} cm³)`);
+  }
+
+  function computeCutSheet() {
+    const t = state.wallThk_mm;
+    const isHorn = state.encType === 'flh' || state.encType === 'blh';
+    const d = state.drivers[state.driverIdx];
+    const cutout = d.size_mm * 0.91;
+
+    if (!isHorn) {
+      const W = state.boxW_mm;
+      const H = state.boxH_mm;
+      const totalVol_mm3 = (state.vb_l + (state.encType.startsWith('bp') ? state.vf_l : 0)) * 1e6;
+      const D = Math.max(150, totalVol_mm3 / (W * H));
+      const extW = W + 2*t, extH = H + 2*t, extD = D + 2*t;
+      const panels = [
+        { name: 'Front Baffle (with Driver Cutout)', qty: 1, w: extW, h: extH, thk: t, note: `Cutout Ø ${fmt(lenToDisp(cutout))} ${uLen()}` },
+        { name: 'Rear Panel', qty: 1, w: extW, h: extH, thk: t, note: 'Binding posts / Speakon' },
+        { name: 'Top & Bottom Panels', qty: 2, w: extW, h: D, thk: t, note: 'Butt joint between front/back' },
+        { name: 'Left & Right Side Panels', qty: 2, w: D, h: H, thk: t, note: 'Internal height' }
+      ];
+      if (state.encType.startsWith('bp')) {
+        panels.push({ name: 'Internal Driver Partition', qty: 1, w: W, h: H, thk: t, note: `Cutout Ø ${fmt(lenToDisp(cutout))} ${uLen()}` });
+      }
+      return { extW, extH, extD, intW: W, intH: H, intD: D, cutout, panels, stations: [] };
+    } else {
+      const W = state.hornW_mm;
+      const L = state.l12_mm;
+      const stations = [];
+      let arcLen = 0, prevX = 0, prevH = 0;
+      for (let i = 0; i <= 10; i++) {
+        const xm = (L * i) / 10;
+        const S_cm2 = hornAreaAt(xm * 1e-3) * 1e4;
+        const H_mm = (S_cm2 * 100) / W;
+        if (i > 0) arcLen += Math.hypot(xm - prevX, (H_mm - prevH) * 0.5);
+        stations.push({ idx: i, x_mm: xm, h_mm: H_mm, s_cm2: S_cm2, arc_mm: arcLen });
+        prevX = xm; prevH = H_mm;
+      }
+      const Hmouth = stations[10].h_mm;
+      const Vrc_mm3 = state.vrc_l * 1e6;
+      const rearD = Math.max(180, Vrc_mm3 / (W * Math.max(250, Hmouth)));
+      const extW = W + 2*t, extH = Math.max(320, Hmouth) + 2*t, extD = L + rearD + 2*t;
+      const panels = [
+        { name: 'Side Walls (Left & Right Profile)', qty: 2, w: L + rearD, h: extH, thk: t, note: 'CNC/Laser curved horn profile' },
+        { name: 'Curved Flare Skins (Top & Bottom)', qty: 2, w: W, h: arcLen, thk: Math.min(t, 9), note: 'Bendable ply / kerfed MDF' },
+        { name: 'Throat Baffle (Driver Mount)', qty: 1, w: W, h: extH - 2*t, thk: t, note: `Cutout Ø ${fmt(lenToDisp(cutout))} ${uLen()}` },
+        { name: 'Rear Chamber Back Panel', qty: 1, w: extW, h: extH, thk: t, note: `Vrc = ${fmt(volToDisp(state.vrc_l))} ${uVol()}` }
+      ];
+      return { extW, extH, extD, intW: W, intH: Hmouth, intD: L + rearD, rearD, cutout, panels, stations };
+    }
+  }
+
+  function exportDXF() {
+    const cut = computeCutSheet();
+    let dxf = "0\nSECTION\n2\nENTITIES\n";
+    let xOff = 0;
+    const gap = 30;
+    for (const p of cut.panels) {
+      for (let q = 0; q < p.qty; q++) {
+        dxf += `0\nLWPOLYLINE\n8\nPANELS\n90\n4\n70\n1\n`;
+        dxf += `10\n${xOff.toFixed(2)}\n20\n0.00\n`;
+        dxf += `10\n${(xOff+p.w).toFixed(2)}\n20\n0.00\n`;
+        dxf += `10\n${(xOff+p.w).toFixed(2)}\n20\n${p.h.toFixed(2)}\n`;
+        dxf += `10\n${xOff.toFixed(2)}\n20\n${p.h.toFixed(2)}\n`;
+        if (p.name.includes('Baffle') || p.name.includes('Partition')) {
+          dxf += `0\nCIRCLE\n8\nDRIVER_CUTOUT\n10\n${(xOff+p.w/2).toFixed(2)}\n20\n${(p.h/2).toFixed(2)}\n40\n${(cut.cutout/2).toFixed(2)}\n`;
         }
-      } catch (_) {}
-      return structuredClone(baseDrivers);
+        xOff += p.w + gap;
+      }
+    }
+    if (cut.stations.length) {
+      const n = 48;
+      dxf += `0\nLWPOLYLINE\n8\nHORN_FLARE_TOP\n90\n${n+1}\n70\n0\n`;
+      for (let i = 0; i <= n; i++) {
+        const xm = (state.l12_mm * i) / n;
+        const hm = (hornAreaAt(xm * 1e-3) * 1e6) / state.hornW_mm;
+        dxf += `10\n${(xOff + xm).toFixed(2)}\n20\n${(hm/2 + 400).toFixed(2)}\n`;
+      }
+      dxf += `0\nLWPOLYLINE\n8\nHORN_FLARE_BOT\n90\n${n+1}\n70\n0\n`;
+      for (let i = 0; i <= n; i++) {
+        const xm = (state.l12_mm * i) / n;
+        const hm = (hornAreaAt(xm * 1e-3) * 1e6) / state.hornW_mm;
+        dxf += `10\n${(xOff + xm).toFixed(2)}\n20\n${(-hm/2 + 400).toFixed(2)}\n`;
+      }
+    }
+    dxf += "0\nENDSEC\n0\nEOF\n";
+    triggerDownload(new Blob([dxf], { type: 'application/dxf' }), `TransducerLab_${state.encType}_CutSheet.dxf`);
+    toast('Exported 2D DXF with panels, driver cutout, and flare contour.');
+  }
+
+  function drawHornBlueprint(ctx, W, H) {
+    ctx.fillStyle = '#071426';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.lineWidth = 1;
+    const gStep = 24;
+    for (let x = 0; x < W; x += gStep) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y < H; y += gStep) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(10, 10, W - 20, H - 20);
+
+    const L = Math.max(50, state.l12_mm);
+    const W_h = Math.max(40, state.hornW_mm);
+    const N = 80;
+    const xs = [], hs = [];
+    let maxH = 0, arcLen = 0;
+    for (let i = 0; i <= N; i++) {
+      const xm = (L * i) / N;
+      const hm = (hornAreaAt(xm * 1e-3) * 1e6) / W_h;
+      xs.push(xm); hs.push(hm);
+      if (hm > maxH) maxH = hm;
+      if (i > 0) arcLen += Math.hypot(xm - xs[i-1], (hm - hs[i-1]) * 0.5);
+    }
+    const hThroat = hs[0];
+    const hMouth = hs[N];
+    const mFlare = Math.log(Math.max(1.01, state.s2_cm2 / state.s1_cm2)) / (L * 1e-3);
+    const fcHz = (mFlare * C0) / (4 * Math.PI);
+
+    const padL = 86, padR = 96, padT = 62, padB = 78;
+    const availW = W - padL - padR;
+    const availH = H - padT - padB;
+    const sc = Math.min(availW / L, availH / Math.max(maxH, 100));
+    const drawW = L * sc;
+    const xStart = padL + (availW - drawW) * 0.5;
+    const yMid = padT + availH * 0.5;
+
+    const xOf = xm => xStart + xm * sc;
+    const yTop = hm => yMid - (hm * 0.5) * sc;
+    const yBot = hm => yMid + (hm * 0.5) * sc;
+
+    const sX0 = Math.max(0, Math.min(L, state.stlX0_mm));
+    const sX1 = Math.max(sX0, Math.min(L, state.stlX0_mm + state.stlLen_mm));
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+    ctx.fillRect(xOf(sX0), yTop(maxH) - 10, xOf(sX1) - xOf(sX0), maxH * sc + 20);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(xOf(sX1), yTop(maxH) - 10);
+    ctx.lineTo(xOf(sX1), yBot(maxH) + 10);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    ctx.setLineDash([8, 4, 2, 4]);
+    ctx.beginPath(); ctx.moveTo(xStart - 22, yMid); ctx.lineTo(xOf(L) + 22, yMid); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.font = '10px ui-monospace, monospace';
+    for (let st = 0; st <= 10; st++) {
+      const xm = (L * st) / 10;
+      const hm = (hornAreaAt(xm * 1e-3) * 1e6) / W_h;
+      const px = xOf(xm);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.beginPath(); ctx.moveTo(px, yTop(hm)); ctx.lineTo(px, yBot(hm)); ctx.stroke();
+      if (st % 2 === 0) {
+        ctx.fillStyle = '#7dd3fc';
+        ctx.textAlign = 'center';
+        ctx.fillText(`S${st}`, px, yMid - 4);
+        if (st > 0 && st < 10) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(`${fmt(lenToDisp(hm))}`, px, yTop(hm) - 6);
+        }
+      }
     }
 
-    function saveDrivers() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(drivers));
-      updateDbBadge();
+    const wall = state.wallThk_mm;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const px = xOf(xs[i]), py = yTop(hs[i] + 2 * wall);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const px = xOf(xs[i]), py = yBot(hs[i] + 2 * wall);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const px = xOf(xs[i]), py = yTop(hs[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    for (let i = 0; i <= N; i++) {
+      const px = xOf(xs[i]), py = yBot(hs[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(xOf(0), yTop(hThroat)); ctx.lineTo(xOf(0), yBot(hThroat)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xOf(L), yTop(hMouth)); ctx.lineTo(xOf(L), yBot(hMouth)); ctx.stroke();
+
+    function dimLine(x1, y1, x2, y2, label, color = '#f59e0b', textOff = -6) {
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const ah = 6;
+      for (const [px, py, dir] of [[x1, y1, 1], [x2, y2, -1]]) {
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + dir * ah * Math.cos(ang - 0.35), py + dir * ah * Math.sin(ang - 0.35));
+        ctx.lineTo(px + dir * ah * Math.cos(ang + 0.35), py + dir * ah * Math.sin(ang + 0.35));
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.save();
+      ctx.translate((x1 + x2) / 2, (y1 + y2) / 2);
+      if (Math.abs(y2 - y1) > Math.abs(x2 - x1)) ctx.rotate(-Math.PI / 2);
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, 0, textOff);
+      ctx.restore();
     }
 
-    function updateDbBadge() {
-      document.getElementById("db-count-badge").textContent = drivers.length;
-    }
+    const yDimL = yBot(maxH) + 34;
+    ctx.strokeStyle = 'rgba(245,158,11,0.4)';
+    ctx.beginPath(); ctx.moveTo(xOf(0), yBot(hThroat) + 4); ctx.lineTo(xOf(0), yDimL + 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xOf(L), yBot(hMouth) + 4); ctx.lineTo(xOf(L), yDimL + 6); ctx.stroke();
+    dimLine(xOf(0), yDimL, xOf(L), yDimL, `L12 = ${fmt(lenToDisp(L))} ${uLen()}  |  Curved Arc = ${fmt(lenToDisp(arcLen))} ${uLen()}`, '#f59e0b', -6);
 
-    // ---------- 2. UNIVERSAL UNIT CONVERSION HELPERS ----------
-    // Metric: Volume = L, Length/Diameter/Excursion = mm, Velocity = m/s
-    // Imperial: Volume = cu. ft. (ft^3), Length/Diameter/Excursion = in, Velocity = ft/s
-    const L_PER_CUFT = 28.316846592;
-    const MM_PER_IN = 25.4;
-    const FT_PER_M = 3.280839895;
+    const xDimT = xOf(0) - 26;
+    dimLine(xDimT, yTop(hThroat), xDimT, yBot(hThroat), `H1 ${fmt(lenToDisp(hThroat))}`, '#38bdf8', -6);
 
-    function volToDisplay(liters) {
-      return unitSystem === "metric" ? liters : liters / L_PER_CUFT;
-    }
-    function volFromDisplay(val) {
-      return unitSystem === "metric" ? val : val * L_PER_CUFT;
-    }
-    function lenToDisplay(mm) {
-      return unitSystem === "metric" ? mm : mm / MM_PER_IN;
-    }
-    function lenFromDisplay(val) {
-      return unitSystem === "metric" ? val : val * MM_PER_IN;
-    }
-    function velToDisplay(mps) {
-      return unitSystem === "metric" ? mps : mps * FT_PER_M;
-    }
+    const xDimM = xOf(L) + 28;
+    dimLine(xDimM, yTop(hMouth), xDimM, yBot(hMouth), `H2 ${fmt(lenToDisp(hMouth))} ${uLen()}`, '#38bdf8', 14);
 
-    function formatVol(liters, decimals = 2) {
-      const unit = unitSystem === "metric" ? "L" : "ft³";
-      return `${volToDisplay(liters).toFixed(decimals)} ${unit}`;
-    }
-    function formatLen(mm, decimals = 1) {
-      const unit = unitSystem === "metric" ? "mm" : "in";
-      return `${lenToDisplay(mm).toFixed(decimals)} ${unit}`;
-    }
-    function formatVel(mps, decimals = 1) {
-      const unit = unitSystem === "metric" ? "m/s" : "ft/s";
-      return `${velToDisplay(mps).toFixed(decimals)} ${unit}`;
-    }
+    const d = state.drivers[state.driverIdx];
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 12px ui-monospace, monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`TRANSDUCERLAB 2D HORN BLUEPRINT — ${state.hornFlare.toUpperCase()}${state.hornFlare==='hypex' ? ' (T='+state.hypexT+')' : ''}`, 22, 30);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.fillText(`Driver: ${d.brand} ${d.model} | W: ${fmt(lenToDisp(W_h))} ${uLen()} | S1: ${fmt(areaToDisp(state.s1_cm2))} ${uArea()} → S2: ${fmt(areaToDisp(state.s2_cm2))} ${uArea()} | Fc ≈ ${fcHz.toFixed(1)} Hz`, 22, 46);
 
-    function applyUnitLabels() {
-      const isMetric = unitSystem === "metric";
-      document.getElementById("unit-metric").className = isMetric
-        ? "px-2.5 py-1 rounded-md font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-        : "px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200 border border-transparent";
-      document.getElementById("unit-imperial").className = !isMetric
-        ? "px-2.5 py-1 rounded-md font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
-        : "px-2.5 py-1 rounded-md font-medium text-slate-400 hover:text-slate-200 border border-transparent";
+    ctx.fillStyle = '#f59e0b';
+    ctx.textAlign = 'right';
+    ctx.fillText(`STL Slice: ${fmt(lenToDisp(sX0))}→${fmt(lenToDisp(sX1))} ${uLen()}`, W - 22, 30);
+  }
 
-      document.getElementById("unit-badge").textContent = isMetric ? "METRIC (L / mm / m/s)" : "IMPERIAL (ft³ / in / ft/s)";
-
-      document.querySelectorAll(".vol-unit-label").forEach(el => { el.textContent = isMetric ? "L" : "ft³"; });
-      document.querySelectorAll(".len-unit-label").forEach(el => { el.textContent = isMetric ? "mm" : "in"; });
-      document.querySelectorAll(".ex-unit-label").forEach(el => { el.textContent = isMetric ? "mm" : "in"; });
-      document.querySelectorAll(".vel-unit-label").forEach(el => { el.textContent = isMetric ? "m/s" : "ft/s"; });
-
-      syncGeometryInputsFromState();
-    }
-
-    function syncGeometryInputsFromState() {
-      const decLen = unitSystem === "metric" ? 1 : 2;
-      const decVol = unitSystem === "metric" ? 1 : 2;
-
-      document.getElementById("mod-vol").value = volToDisplay(modelState.volLiters).toFixed(decVol);
-      document.getElementById("mod-wall").value = lenToDisplay(modelState.wallMm).toFixed(decLen);
-      document.getElementById("mod-fb").value = modelState.fbHz.toFixed(1);
-      document.getElementById("mod-port-count").value = String(modelState.portCount);
-      document.getElementById("mod-port-dia").value = lenToDisplay(modelState.portDiaMm).toFixed(decLen);
-    }
-
-    // ---------- 3. ACOUSTIC MODELING ENGINE ----------
-    function calculatePortLengthMm(vbLiters, fbHz, portDiaMm, portCount) {
-      // Standard Helmholtz port length with end correction (k ~ 0.732 for flanged/baffle end)
-      const vbM3 = Math.max(vbLiters, 1) / 1000;
-      const rMeters = (Math.max(portDiaMm, 5) / 1000) / 2;
-      const singleAreaM2 = Math.PI * rMeters * rMeters;
-      const totalAreaM2 = singleAreaM2 * Math.max(portCount, 1);
-      const c = 344; // speed of sound m/s
-      const endCorrMeters = 0.732 * rMeters;
-      const lenMeters = ((c * c * totalAreaM2) / (4 * Math.PI * Math.PI * fbHz * fbHz * vbM3)) - endCorrMeters;
-      return Math.max(lenMeters * 1000, 5);
-    }
-
-    function simulateResponse(driver) {
-      const freqs = [];
-      for (let f = 15; f <= 250; f += 2) freqs.push(f);
-
-      const fs = driver.fs || 30;
-      const qts = driver.qts || 0.42;
-      const vas = driver.vasLiters || 35;
-      const sdM2 = (driver.sdCm2 || 350) / 10000;
-      const xmaxMm = driver.xmaxMm || 15;
-      const sens = driver.sensDb || 87;
-      const pin = Math.max(modelState.powerW || 100, 1);
-      const vb = Math.max(modelState.volLiters || 25, 1);
-
-      const splCurve = [];
-      const dispMmCurve = [];
-      const portVelMpsCurve = [];
-
-      const singlePortAreaM2 = Math.PI * Math.pow((modelState.portDiaMm / 1000) / 2, 2);
-      const totalPortAreaM2 = Math.max(singlePortAreaM2 * modelState.portCount, 1e-5);
-      const portLenMm = calculatePortLengthMm(vb, modelState.fbHz, modelState.portDiaMm, modelState.portCount);
-      const pipeResHz = 344000 / (2 * portLenMm);
-
-      let qtc = 0.707;
-      let fc = fs;
-
-      if (modelState.encType === "sealed") {
-        const alpha = vas / vb;
-        qtc = qts * Math.sqrt(1 + alpha);
-        fc = fs * Math.sqrt(1 + alpha);
-
-        freqs.forEach(f => {
-          const w = f / fc;
-          // 2nd-order high-pass transfer function
-          const denom = Math.sqrt(Math.pow(1 - w * w, 2) + Math.pow(w / qtc, 2));
-          const mag = (w * w) / denom;
-          const db = 20 * Math.log10(Math.max(mag, 1e-4));
-          const baseSpl = sens + 10 * Math.log10(pin / 2.83); // simplified reference scaling
-          splCurve.push(Number((baseSpl + db).toFixed(1)));
-
-          // Excursion scales inversely with stiffness-controlled displacement below resonance
-          const xNorm = 1 / denom;
-          const xMm = Math.min(xmaxMm * 1.4, (xmaxMm * 0.65) * xNorm * Math.pow(fs / Math.max(f, 15), 0.7));
-          dispMmCurve.push(Number(xMm.toFixed(2)));
-          portVelMpsCurve.push(0);
-        });
+  function exportBlueprintPNG(printAfter = false) {
+    const off = document.createElement('canvas');
+    off.width = 1600;
+    off.height = 960;
+    const ctx = off.getContext('2d');
+    ctx.scale(1.6, 1.6);
+    drawHornBlueprint(ctx, 1000, 600);
+    const dataUrl = off.toDataURL('image/png');
+    if (printAfter) {
+      const w = window.open('', '_blank');
+      if (w) {
+        w.document.write(`<html><head><title>TransducerLab Horn Blueprint</title><style>body{margin:0;background:#071426;display:flex;justify-content:center;align-items:center;}img{max-width:100%;height:auto;}</style></head><body><img src="${dataUrl}" onload="window.print()"></body></html>`);
+        w.document.close();
       } else {
-        const fb = Math.max(modelState.fbHz || 32, 15);
-        const alpha = vas / vb;
-        fc = fs;
-        qtc = Number((qts * Math.sqrt(1 + alpha)).toFixed(2));
-
-        freqs.forEach(f => {
-          const fn = f / fb;
-          const fsNorm = fs / fb;
-          // 4th-order vented approximation
-          const num = Math.pow(fn, 4);
-          const dReal = Math.pow(fn, 4) - Math.pow(fn, 2) * (1 + alpha + Math.pow(fsNorm, 2) + (fsNorm / Math.max(qts, 0.15)) * 0.25) + Math.pow(fsNorm, 2);
-          const dImag = fn * (fsNorm / Math.max(qts, 0.15)) * (1 - Math.pow(fn, 2) * 0.2);
-          const mag = Math.min(1.6, num / Math.max(Math.hypot(dReal, dImag), 0.18));
-
-          const baseSpl = sens + 10 * Math.log10(pin / 2.83);
-          splCurve.push(Number((baseSpl + 20 * Math.log10(Math.max(mag, 1e-4))).toFixed(1)));
-
-          // Cone excursion dips near Helmholtz tuning fb
-          const notch = Math.abs(f - fb) < 4 ? 0.35 : Math.min(1.5, 0.55 + Math.pow(fb / Math.max(f, 15), 1.4));
-          dispMmCurve.push(Number((xmaxMm * 0.7 * notch).toFixed(2)));
-
-          // Port volume velocity peaks around fb
-          const portPeakFactor = Math.exp(-Math.pow((f - fb) / (fb * 0.32), 2));
-          const volVelM3s = sdM2 * (dispMmCurve[dispMmCurve.length - 1] / 1000) * 2 * Math.PI * Math.max(f, 15) * (0.25 + 1.25 * portPeakFactor);
-          portVelMpsCurve.push(Number((volVelM3s / totalPortAreaM2).toFixed(1)));
-        });
+        toast('Pop-up blocked — use Save Blueprint (.PNG) instead.');
       }
+    } else {
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `TransducerLab_Horn_Blueprint_${state.hornFlare}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('Saved high-res 2D Horn Flare Blueprint (.PNG)');
+    }
+  }
 
-      // Compute F3 (-3 dB relative to passband peak)
-      const peakSpl = Math.max(...splCurve);
-      let f3 = freqs[0];
-      for (let i = splCurve.length - 1; i >= 0; i--) {
-        if (peakSpl - splCurve[i] >= 3.0) {
-          f3 = freqs[i];
-          break;
-        }
-      }
+  // ==================== VACS CANVAS RENDERING ====================
+  let lastSim = null;
+  let hoverX = null, hoverY = null;
 
-      return {
-        freqs,
-        splCurve,
-        dispMmCurve,
-        portVelMpsCurve,
-        peakSpl,
-        f3,
-        qtc,
-        fc,
-        portLenMm,
-        pipeResHz,
-        singlePortAreaCm2: totalPortAreaM2 * 10000 / modelState.portCount
-      };
+  function drawVACS() {
+    const canvas = document.getElementById('vacsCanvas');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(320, Math.floor(rect.width));
+    const H = 470;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#090d12';
+    ctx.fillRect(0, 0, W, H);
+
+    const mode = state.plotMode;
+    const showPolarBar = (mode === 'polar' || mode === 'both' || mode === 'contour');
+    const showContourBar = (mode === 'contour' || mode === 'both');
+    document.getElementById('polarControls').style.display = showPolarBar ? 'flex' : 'none';
+    document.getElementById('contourControls').style.display = showContourBar ? 'flex' : 'none';
+    document.getElementById('blueprintQuickBar').style.display = mode === 'flare' ? 'flex' : 'none';
+
+    if (mode === 'both') {
+      const splitX = Math.floor(W * 0.57);
+      drawContourPlotRegion(ctx, 0, 0, splitX - 4, H, true);
+      ctx.strokeStyle = '#30363d'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(splitX, 8); ctx.lineTo(splitX, H - 8); ctx.stroke();
+      drawPolarPlotRegion(ctx, splitX + 4, 0, W - splitX - 4, H, hoverX === null || hoverX >= splitX);
+      return;
+    }
+    if (mode === 'polar') {
+      drawPolarPlotRegion(ctx, 0, 0, W, H, true);
+      return;
+    }
+    if (mode === 'contour') {
+      drawContourPlotRegion(ctx, 0, 0, W, H, true);
+      return;
+    }
+    if (mode === 'flare') {
+      drawHornBlueprint(ctx, W, H);
+      document.getElementById('vacsReadout').innerHTML =
+        `<span>Flare: <b>${state.hornFlare.toUpperCase()}</b></span>` +
+        `<span>Length L12: <b>${fmt(lenToDisp(state.l12_mm))} ${uLen()}</b></span>` +
+        `<span>Throat S1: <b>${fmt(areaToDisp(state.s1_cm2))} ${uArea()}</b></span>` +
+        `<span>Mouth S2: <b>${fmt(areaToDisp(state.s2_cm2))} ${uArea()}</b></span>`;
+      return;
     }
 
-    // ---------- 4. CHARTS ----------
-    let splChart, exChart, velChart;
+    const pad = { l: 58, r: 22, t: 24, b: 36 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+    const sim = lastSim;
+    const freqs = sim.freqs;
+    const fMin = 15, fMax = 20000;
+    const xOfF = f => pad.l + (Math.log10(f) - Math.log10(fMin)) / (Math.log10(fMax) - Math.log10(fMin)) * pw;
 
-    function initCharts() {
-      const commonOpts = {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: { ticks: { color: "#94a3b8", maxTicksLimit: 10 }, grid: { color: "#1e293b" } },
-          y: { ticks: { color: "#94a3b8" }, grid: { color: "#1e293b" } }
+    ctx.strokeStyle = '#1b232e';
+    ctx.lineWidth = 1;
+    const fTicks = [20, 30, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.fillStyle = '#8b949e';
+    ctx.textAlign = 'center';
+    for (const ft of fTicks) {
+      const x = xOfF(ft);
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.fillText(ft >= 1000 ? (ft/1000)+'k' : String(ft), x, pad.t + ph + 16);
+    }
+
+    let yMin = 50, yMax = 125, yStep = 10, yUnit = 'dB', primary = smoothArray(freqs, sim.spl, state.smoothOct);
+    if (mode === 'spl' && state.normalize) {
+      const pk = Math.max(...primary);
+      primary = primary.map(v => v - pk);
+      yMin = -40; yMax = 6; yStep = 6;
+    } else if (mode === 'phase') {
+      yMin = -180; yMax = 180; yStep = 60; yUnit = 'deg'; primary = sim.phase;
+    } else if (mode === 'excursion') {
+      const d = state.drivers[state.driverIdx];
+      yMin = 0; yMax = Math.max(d.xmax_mm * 1.6, sim.maxExc * 1.15, 5);
+      yUnit = uLen(); primary = sim.exc.map(lenToDisp);
+      yMax = lenToDisp(yMax); yStep = yMax / 5;
+    } else if (mode === 'impedance') {
+      yMin = 0; yMax = Math.max(40, Math.ceil(Math.max(...sim.imp) / 10) * 10);
+      yStep = yMax / 5; yUnit = 'Ω'; primary = sim.imp;
+    } else if (mode === 'velocity') {
+      yMin = 0; yMax = Math.max(35, Math.ceil(sim.maxVel / 5) * 5 + 5);
+      yStep = yMax / 5; yUnit = 'm/s'; primary = sim.vel;
+    }
+
+    const yOfV = v => pad.t + ph - ((v - yMin) / (yMax - yMin || 1)) * ph;
+
+    ctx.textAlign = 'right';
+    for (let yv = yMin; yv <= yMax + 1e-6; yv += yStep) {
+      const y = yOfV(yv);
+      ctx.strokeStyle = '#1b232e';
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.fillStyle = '#8b949e';
+      ctx.fillText(yv.toFixed(yStep < 2 ? 1 : 0), pad.l - 8, y + 3);
+    }
+
+    if (mode === 'excursion') {
+      const xm = lenToDisp(state.drivers[state.driverIdx].xmax_mm);
+      const yx = yOfV(xm);
+      ctx.strokeStyle = '#ef4444'; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, yx); ctx.lineTo(pad.l + pw, yx); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ef4444'; ctx.textAlign = 'left';
+      ctx.fillText(`Xmax = ${fmt(xm)} ${uLen()}`, pad.l + 8, yx - 5);
+    } else if (mode === 'velocity') {
+      const yv = yOfV(17);
+      ctx.strokeStyle = '#f59e0b'; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, yv); ctx.lineTo(pad.l + pw, yv); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'left';
+      ctx.fillText('17 m/s (5% Mach Port Chuffing Limit)', pad.l + 8, yv - 5);
+    }
+
+    if (mode === 'spl') {
+      for (const sn of state.snapshots) {
+        if (!sn.visible) continue;
+        const arr = smoothArray(freqs, sn.spl, state.smoothOct);
+        const pk = state.normalize ? Math.max(...arr) : 0;
+        ctx.strokeStyle = sn.color; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        for (let i = 0; i < freqs.length; i++) {
+          const x = xOfF(freqs[i]), y = yOfV(arr[i] - pk);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
         }
-      };
+        ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
 
-      splChart = new Chart(document.getElementById("chart-spl"), {
-        type: "line",
-        data: { labels: [], datasets: [{ label: "SPL (dB)", data: [], borderColor: "#38bdf8", borderWidth: 2, pointRadius: 0 }] },
-        options: commonOpts
-      });
+    if (mode === 'spl' && state.refCurve) {
+      ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i < freqs.length; i++) {
+        const rv = interpRef(freqs[i]);
+        if (rv === null) continue;
+        let yVal = rv;
+        if (state.traceMath === 'diff') yVal = primary[i] - rv + 90;
+        else if (state.traceMath === 'sum') yVal = 10 * Math.log10(Math.pow(10, primary[i]/10) + Math.pow(10, rv/10));
+        const x = xOfF(freqs[i]), y = yOfV(yVal);
+        if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
 
-      exChart = new Chart(document.getElementById("chart-excursion"), {
-        type: "line",
-        data: { labels: [], datasets: [{ label: "Excursion", data: [], borderColor: "#34d399", borderWidth: 2, pointRadius: 0 }] },
-        options: commonOpts
-      });
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (let i = 0; i < freqs.length; i++) {
+      const x = xOfF(freqs[i]), y = yOfV(primary[i]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
 
-      velChart = new Chart(document.getElementById("chart-velocity"), {
-        type: "line",
-        data: { labels: [], datasets: [{ label: "Port Velocity", data: [], borderColor: "#fbbf24", borderWidth: 2, pointRadius: 0 }] },
-        options: commonOpts
+    if (mode === 'phase') {
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i < freqs.length; i++) {
+        const x = xOfF(freqs[i]);
+        const y = pad.t + ph - ((sim.gd[i] + 5) / 50) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'right';
+      ctx.fillText('Group Delay (ms, orange)', pad.l + pw - 6, pad.t + 14);
+    }
+
+    if (hoverX !== null && hoverX >= pad.l && hoverX <= pad.l + pw) {
+      const t = (hoverX - pad.l) / pw;
+      const fCur = Math.pow(10, Math.log10(fMin) + t * (Math.log10(fMax) - Math.log10(fMin)));
+      let idx = 0, best = 1e9;
+      for (let i = 0; i < freqs.length; i++) {
+        const d = Math.abs(freqs[i] - fCur);
+        if (d < best) { best = d; idx = i; }
+      }
+      const cx = xOfF(freqs[idx]), cy = yOfV(primary[idx]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI * 2); ctx.fill();
+      document.getElementById('vacsReadout').innerHTML =
+        `<span>Freq: <b>${freqs[idx].toFixed(1)} Hz</b></span>` +
+        `<span>${mode.toUpperCase()}: <b>${primary[idx].toFixed(2)} ${yUnit}</b></span>` +
+        `<span>Impedance: <b>${sim.imp[idx].toFixed(1)} Ω</b></span>` +
+        `<span>Excursion: <b>${fmt(lenToDisp(sim.exc[idx]))} ${uLen()}</b></span>` +
+        `<span>Phase: <b>${sim.phase[idx].toFixed(0)}°</b></span>`;
+    }
+  }
+
+  // ==================== SYNCHRONIZED 2D DIRECTIVITY CONTOUR ====================
+  function drawContourPlotRegion(ctx, ox, oy, W, H, allowHover) {
+    const dc = dirCache || buildDirectivityCache();
+    const pad = { l: ox + 46, r: 66, t: oy + 36, b: 36 };
+    const pw = W - (pad.l - ox) - pad.r;
+    const ph = H - (pad.t - oy) - pad.b;
+    const freqs = dc.freqs;
+    const fMin = 15, fMax = 20000;
+    const xOfF = f => pad.l + (Math.log10(f) - Math.log10(fMin)) / (Math.log10(fMax) - Math.log10(fMin)) * pw;
+    const yOfAng = deg => pad.t + ((90 - deg) / 180) * ph;
+
+    const fullAngles = [];
+    for (let a = 90; a >= -90; a -= 5) fullAngles.push(a);
+    const cols = freqs.length;
+    const cellW = pw / cols;
+    const cellH = ph / fullAngles.length;
+
+    // Heatmap cells with unified Frequency-Synced B-G-Y-R spectrum
+    for (let r = 0; r < fullAngles.length; r++) {
+      const absIdx = Math.round(Math.abs(fullAngles[r]) / 5);
+      const rowData = dc.relGrid[absIdx];
+      const y = pad.t + r * cellH;
+      for (let c = 0; c < cols; c++) {
+        ctx.fillStyle = contourCellColor(freqs[c], rowData[c]);
+        ctx.fillRect(pad.l + c * cellW, y, Math.ceil(cellW + 0.6), Math.ceil(cellH + 0.6));
+      }
+    }
+
+    // Frequency grid & ticks
+    const fTicks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+    ctx.font = '10px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    for (const ft of fTicks) {
+      const x = xOfF(ft);
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = '#8b949e';
+      ctx.fillText(ft >= 1000 ? (ft/1000)+'k' : String(ft), x, pad.t + ph + 16);
+    }
+
+    // Angle grid & ticks (-90 to +90 every 30 deg)
+    ctx.textAlign = 'right';
+    for (let a = -90; a <= 90; a += 30) {
+      const y = yOfAng(a);
+      ctx.strokeStyle = a === 0 ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.28)';
+      ctx.lineWidth = a === 0 ? 1.2 : 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.fillStyle = '#e6edf3';
+      ctx.fillText(`${a > 0 ? '+' : ''}${a}°`, pad.l - 5, y + 3);
+    }
+
+    // Vertical Polar Frequency Marker Lines (exact B-G-Y-R match to Polar plot)
+    if (state.freqLines) {
+      state.polarFreqs.forEach((fVal, idx) => {
+        if (fVal < fMin || fVal > fMax) return;
+        const x = xOfF(fVal);
+        const col = BAND_COLORS[idx].hex;
+        ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 3; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = col; ctx.font = 'bold 10px ui-monospace, monospace'; ctx.textAlign = 'center';
+        const lbl = fVal >= 1000 ? (fVal / 1000).toFixed(fVal % 1000 === 0 ? 0 : 1) + 'k' : String(fVal);
+        ctx.fillText(lbl, x, pad.t - 5);
       });
     }
 
-    function updateModeler() {
-      const driver = drivers.find(d => d.id === modelState.driverId) || drivers[0];
-      if (!driver) return;
+    // Isobar contour lines (-3 dB, -6 dB, -12 dB)
+    function drawIsobar(arr, strokeStyle, lw, dash) {
+      for (const sign of [1, -1]) {
+        ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = lw + 1.5; ctx.setLineDash(dash);
+        ctx.beginPath();
+        for (let c = 0; c < cols; c++) {
+          const x = xOfF(freqs[c]), y = yOfAng(sign * arr[c]);
+          if (c === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
 
-      const isVented = modelState.encType === "vented";
-      document.getElementById("port-geometry-card").classList.toggle("opacity-50", !isVented);
+        ctx.strokeStyle = strokeStyle; ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let c = 0; c < cols; c++) {
+          const x = xOfF(freqs[c]), y = yOfAng(sign * arr[c]);
+          if (c === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+    if (state.iso3) drawIsobar(dc.iso3, '#fef08a', 1.3, [6, 4]);
+    if (state.iso6) drawIsobar(dc.iso6, '#ffffff', 1.9, []);
+    if (state.iso12) drawIsobar(dc.iso12, '#cbd5e1', 1.2, [2, 3]);
 
-      const sim = simulateResponse(driver);
-      const maxDispMm = Math.max(...sim.dispMmCurve);
-      const maxVelMps = Math.max(...sim.portVelMpsCurve);
-
-      document.getElementById("kpi-f3").textContent = `${sim.f3} Hz`;
-      document.getElementById("kpi-align-label").textContent = isVented ? "Fb / Qtc" : "System Fc / Qtc";
-      document.getElementById("kpi-align-val").textContent = isVented ? `${modelState.fbHz.toFixed(1)} Hz` : `${sim.fc.toFixed(1)} Hz`;
-      document.getElementById("kpi-align-sub").textContent = `Qtc: ${sim.qtc}`;
-      document.getElementById("kpi-spl").textContent = `${sim.peakSpl.toFixed(1)} dB`;
-      document.getElementById("kpi-sens").textContent = `Ref: ${driver.sensDb} dB`;
-      document.getElementById("kpi-xmax").textContent = formatLen(maxDispMm, 1);
-      document.getElementById("kpi-xmax-sub").textContent = `Xmax: ${formatLen(driver.xmaxMm, 1)}`;
-
-      if (isVented) {
-        document.getElementById("kpi-port-len").textContent = formatLen(sim.portLenMm, 1);
-        document.getElementById("kpi-port-res").textContent = `1st Pipe: ${sim.pipeResHz.toFixed(0)} Hz`;
-        document.getElementById("kpi-port-vel").textContent = formatVel(maxVelMps, 1);
-        document.getElementById("kpi-port-mach").textContent = maxVelMps > 22 ? "High chuffing risk" : "Within target range";
-
-        document.getElementById("port-calc-length").textContent = formatLen(sim.portLenMm, 1);
-        document.getElementById("port-calc-area").textContent = unitSystem === "metric"
-          ? `${sim.singlePortAreaCm2.toFixed(1)} cm²`
-          : `${(sim.singlePortAreaCm2 / 6.4516).toFixed(2)} in²`;
-        document.getElementById("port-calc-vel").textContent = formatVel(maxVelMps, 1);
+    // Calibrated Right Legend Bar
+    const cbX = pad.l + pw + 10, cbW = 14;
+    for (let py = 0; py < ph; py++) {
+      const db = -(py / ph) * 24;
+      if (state.contourColorMode === 'freq_sync') {
+        const norm = (db + 24) / 24;
+        const g = Math.round((0.08 + 0.92 * Math.pow(norm, 1.25)) * 255);
+        ctx.fillStyle = `rgb(${g},${g},${g})`;
       } else {
-        document.getElementById("kpi-port-len").textContent = "N/A";
-        document.getElementById("kpi-port-res").textContent = "Sealed box";
-        document.getElementById("kpi-port-vel").textContent = "N/A";
-        document.getElementById("kpi-port-mach").textContent = "No port";
-        document.getElementById("port-calc-length").textContent = "Sealed";
-        document.getElementById("port-calc-area").textContent = "N/A";
-        document.getElementById("port-calc-vel").textContent = "N/A";
+        ctx.fillStyle = contourCellColor(1000, db);
       }
-
-      document.getElementById("mod-vol-readout").textContent = formatVol(modelState.volLiters, 2);
-
-      splChart.data.labels = sim.freqs.map(f => `${f} Hz`);
-      splChart.data.datasets[0].data = sim.splCurve;
-      splChart.update();
-
-      exChart.data.labels = sim.freqs.map(f => `${f} Hz`);
-      exChart.data.datasets[0].data = sim.dispMmCurve.map(v => Number(lenToDisplay(v).toFixed(2)));
-      exChart.update();
-
-      velChart.data.labels = sim.freqs.map(f => `${f} Hz`);
-      velChart.data.datasets[0].data = sim.portVelMpsCurve.map(v => Number(velToDisplay(v).toFixed(1)));
-      velChart.update();
+      ctx.fillRect(cbX, pad.t + py, cbW, 1.5);
+    }
+    ctx.strokeStyle = '#30363d'; ctx.strokeRect(cbX, pad.t, cbW, ph);
+    ctx.fillStyle = '#e6edf3'; ctx.textAlign = 'left'; ctx.font = '10px ui-monospace, monospace';
+    for (let db = 0; db >= -24; db -= 6) {
+      const y = pad.t + (-db / 24) * ph;
+      ctx.fillText(`${db} dB`, cbX + cbW + 4, y + 3);
     }
 
-    // ---------- 5. DATABASE RENDERING & EXPORT/IMPORT ----------
-    function renderDatabase() {
-      const q = document.getElementById("db-search").value.trim().toLowerCase();
-      const sortBy = document.getElementById("db-sort").value;
+    // Header
+    ctx.fillStyle = '#e6edf3'; ctx.textAlign = 'left'; ctx.font = 'bold 11px ui-monospace, monospace';
+    const title = state.contourColorMode === 'freq_sync'
+      ? '2D CONTOUR (Blue=Low → Green → Yellow → Red=High | Brightness=dB)'
+      : '2D CONTOUR (Classic dB Thermal | -3/-6/-12 dB Isobars)';
+    ctx.fillText(title, pad.l, oy + 16);
 
-      let list = drivers.filter(d => {
-        const catMatch = activeCategory === "All" || d.category === activeCategory;
-        const text = `${d.brand} ${d.model} ${d.category} ${d.diameterIn} ${d.notes || ""}`.toLowerCase();
-        return catMatch && (!q || text.includes(q));
-      });
+    // Live Crosshair & Readout
+    if (allowHover && hoverX !== null && hoverY !== null && hoverX >= pad.l && hoverX <= pad.l + pw && hoverY >= pad.t && hoverY <= pad.t + ph) {
+      const tf = (hoverX - pad.l) / pw;
+      const fCur = Math.pow(10, Math.log10(fMin) + tf * (Math.log10(fMax) - Math.log10(fMin)));
+      let cIdx = 0, best = 1e9;
+      for (let i = 0; i < cols; i++) { const d = Math.abs(freqs[i] - fCur); if (d < best) { best = d; cIdx = i; } }
+      const angCur = 90 - ((hoverY - pad.t) / ph) * 180;
+      const absIdx = Math.min(18, Math.max(0, Math.round(Math.abs(angCur) / 5)));
+      const relVal = dc.relGrid[absIdx][cIdx];
+      const absVal = dc.onAxis[cIdx] + relVal;
+      const bw6 = (dc.iso6[cIdx] * 2).toFixed(0);
+      const [cr, cg, cb] = freqToBaseRGB(freqs[cIdx]);
 
-      list.sort((a, b) => {
-        if (sortBy === "fs") return a.fs - b.fs;
-        if (sortBy === "qts") return a.qts - b.qts;
-        if (sortBy === "vas") return a.vasLiters - b.vasLiters;
-        if (sortBy === "sens") return b.sensDb - a.sensDb;
-        if (sortBy === "xmax") return b.xmaxMm - a.xmaxMm;
-        return `${a.brand} ${a.model}`.localeCompare(`${b.brand} ${b.model}`);
-      });
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(hoverX, pad.t); ctx.lineTo(hoverX, pad.t + ph); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(pad.l, hoverY); ctx.lineTo(pad.l + pw, hoverY); ctx.stroke();
 
-      const grid = document.getElementById("driver-grid");
-      grid.innerHTML = list.map(d => `
-        <article class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col justify-between gap-3">
-          <div>
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <span class="text-[11px] font-mono uppercase text-sky-400">${d.category} · ${d.diameterIn}"</span>
-                <h3 class="text-sm font-semibold text-white">${d.brand} ${d.model}</h3>
-              </div>
-              <button data-load-driver="${d.id}" type="button" class="px-2.5 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-medium">
-                Model →
-              </button>
-            </div>
-            <p class="text-xs text-slate-400 mt-1.5 line-clamp-2">${d.notes || "No notes."}</p>
-          </div>
-          <div class="grid grid-cols-4 gap-2 pt-2 border-t border-slate-800/80 text-xs font-mono tabular-nums">
-            <div><span class="block text-[10px] text-slate-500">Fs</span>${d.fs} Hz</div>
-            <div><span class="block text-[10px] text-slate-500">Qts</span>${d.qts}</div>
-            <div><span class="block text-[10px] text-slate-500">Vas</span>${formatVol(d.vasLiters, 1)}</div>
-            <div><span class="block text-[10px] text-slate-500">Xmax</span>${formatLen(d.xmaxMm, 1)}</div>
-          </div>
-        </article>
-      `).join("");
+      document.getElementById('vacsReadout').innerHTML =
+        `<span>Freq: <b style="color:rgb(${cr},${cg},${cb})">${freqs[cIdx].toFixed(1)} Hz</b></span>` +
+        `<span>Angle: <b>${angCur >= 0 ? '+' : ''}${angCur.toFixed(0)}°</b></span>` +
+        `<span>Rel SPL: <b>${relVal.toFixed(1)} dB</b></span>` +
+        `<span>Abs SPL: <b>${absVal.toFixed(1)} dB</b></span>` +
+        `<span>-6 dB Beamwidth: <b>${bw6}°</b></span>`;
+    }
+  }
 
-      const select = document.getElementById("mod-driver");
-      select.innerHTML = drivers.map(d => `<option value="${d.id}">${d.brand} ${d.model} (Fs ${d.fs} Hz)</option>`).join("");
-      if (modelState.driverId) select.value = modelState.driverId;
+  // ==================== SYNCHRONIZED POLAR DIRECTIVITY ====================
+  function drawPolarPlotRegion(ctx, ox, oy, W, H, updateReadout) {
+    const dc = dirCache || buildDirectivityCache();
+    const cx = ox + W * 0.52;
+    const cy = oy + H * 0.56;
+    const R = Math.min(W * 0.40, H * 0.37);
+
+    // Concentric dB rings (0, -6, -12, -18, -24 dB)
+    ctx.font = '10px ui-monospace, monospace';
+    for (let db = 0; db <= 24; db += 6) {
+      const r = R * (1 - db / 24);
+      ctx.strokeStyle = db === 6 ? 'rgba(255, 255, 255, 0.45)' : '#1f2937';
+      ctx.lineWidth = db === 6 ? 1.4 : 1;
+      ctx.setLineDash(db === 6 ? [4, 3] : []);
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = db === 6 ? '#e6edf3' : '#8b949e';
+      ctx.textAlign = 'left';
+      if (db < 24) ctx.fillText(`-${db} dB`, cx + 3, cy - r + 10);
     }
 
-    function setTab(tabName) {
-      const isDb = tabName === "database";
-      document.getElementById("view-database").classList.toggle("hidden", !isDb);
-      document.getElementById("view-modeler").classList.toggle("hidden", isDb);
-      document.getElementById("tab-database").className = isDb
-        ? "px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30"
-        : "px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent";
-      document.getElementById("tab-modeler").className = !isDb
-        ? "px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border border-sky-500/30"
-        : "px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-slate-200 border border-transparent";
-      if (!isDb) updateModeler();
+    // Radial angle spokes & perimeter labels
+    for (let a = 0; a < 360; a += 30) {
+      const rad = (a - 90) * Math.PI / 180;
+      ctx.strokeStyle = (a % 90 === 0) ? '#30363d' : '#1b232e';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + R * Math.cos(rad), cy + R * Math.sin(rad)); ctx.stroke();
+
+      const lblDeg = a <= 180 ? a : a - 360;
+      const lx = cx + (R + 16) * Math.cos(rad);
+      const ly = cy + (R + 13) * Math.sin(rad);
+      ctx.fillStyle = lblDeg === 0 ? '#38bdf8' : '#8b949e';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${lblDeg > 0 ? '+' : ''}${lblDeg}°`, lx, ly + 3);
     }
 
-    // ---------- 6. EVENT WIRING ----------
-    document.getElementById("tab-database").addEventListener("click", () => setTab("database"));
-    document.getElementById("tab-modeler").addEventListener("click", () => setTab("modeler"));
+    const angleSteps = [];
+    for (let a = -90; a <= 90; a += 5) angleSteps.push(a);
 
-    document.getElementById("unit-metric").addEventListener("click", () => {
-      unitSystem = "metric";
-      localStorage.setItem(UNIT_KEY, unitSystem);
-      applyUnitLabels();
-      renderDatabase();
-      updateModeler();
-    });
+    const bwSummary = [];
+    ctx.fillStyle = '#e6edf3'; ctx.font = 'bold 11px ui-monospace, monospace'; ctx.textAlign = 'left';
+    ctx.fillText('POLAR DIRECTIVITY (-6 dB BW)', ox + 10, oy + 16);
 
-    document.getElementById("unit-imperial").addEventListener("click", () => {
-      unitSystem = "imperial";
-      localStorage.setItem(UNIT_KEY, unitSystem);
-      applyUnitLabels();
-      renderDatabase();
-      updateModeler();
-    });
+    // Draw F1 (Blue) -> F2 (Green) -> F3 (Yellow) -> F4 (Red)
+    state.polarFreqs.forEach((fTarget, idx) => {
+      let fIdx = 0, best = 1e9;
+      dc.freqs.forEach((f, i) => { if (Math.abs(f - fTarget) < best) { best = Math.abs(f - fTarget); fIdx = i; } });
+      const bw6 = Math.round(dc.iso6[fIdx] * 2);
+      const col = BAND_COLORS[idx].hex;
+      bwSummary.push(`<span>${fTarget} Hz (${BAND_COLORS[idx].name}): <b style="color:${col}">${bw6}°</b></span>`);
 
-    document.getElementById("db-search").addEventListener("input", renderDatabase);
-    document.getElementById("db-sort").addEventListener("change", renderDatabase);
-
-    document.querySelectorAll(".cat-pill").forEach(btn => {
-      btn.addEventListener("click", () => {
-        activeCategory = btn.dataset.cat;
-        document.querySelectorAll(".cat-pill").forEach(p => {
-          const active = p.dataset.cat === activeCategory;
-          p.className = active
-            ? "cat-pill px-3 py-1 rounded-full text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-500/40"
-            : "cat-pill px-3 py-1 rounded-full text-xs font-medium bg-slate-900 text-slate-400 border border-slate-800 hover:text-slate-200";
-        });
-        renderDatabase();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.3;
+      ctx.beginPath();
+      angleSteps.forEach((deg, k) => {
+        const absIdx = Math.round(Math.abs(deg) / 5);
+        const rel = Math.max(-24, Math.min(0, dc.relGrid[absIdx][fIdx]));
+        const r = R * (1 + rel / 24);
+        const rad = (deg - 90) * Math.PI / 180;
+        const x = cx + r * Math.cos(rad), y = cy + r * Math.sin(rad);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
+      ctx.stroke();
+
+      // Legend row at top-left of polar panel
+      ctx.fillStyle = col;
+      ctx.font = 'bold 10px ui-monospace, monospace';
+      const colOff = (idx % 2) * 145;
+      const rowOff = Math.floor(idx / 2) * 14;
+      ctx.fillText(`■ ${fTarget} Hz (${bw6}°)`, ox + 10 + colOff, oy + 32 + rowOff);
     });
 
-    document.getElementById("driver-grid").addEventListener("click", e => {
-      const btn = e.target.closest("[data-load-driver]");
-      if (!btn) return;
-      modelState.driverId = btn.dataset.loadDriver;
-      const d = drivers.find(item => item.id === modelState.driverId);
-      if (d?.recommended) {
-        modelState.encType = d.recommended.type || "sealed";
-        if (d.recommended.volLiters) modelState.volLiters = d.recommended.volLiters;
-        if (d.recommended.tuningHz) modelState.fbHz = d.recommended.tuningHz;
-        if (d.recommended.portDiaMm) modelState.portDiaMm = d.recommended.portDiaMm;
+    if (updateReadout) {
+      document.getElementById('vacsReadout').innerHTML =
+        `<span style="color:var(--accent)">Synced -6 dB Beamwidth:</span> ` + bwSummary.join('');
+    }
+  }
+
+  // ==================== 3D WIREFRAME, SHADED STL & 2D BLUEPRINT VIEWPORT ====================
+  function project3D(p, cx, cy, scale) {
+    const cyaw = Math.cos(state.camYaw), syaw = Math.sin(state.camYaw);
+    const cp = Math.cos(state.camPitch), sp = Math.sin(state.camPitch);
+    const x1 = p[0] * cyaw - p[2] * syaw;
+    const z1 = p[0] * syaw + p[2] * cyaw;
+    const y2 = p[1] * cp - z1 * sp;
+    const z2 = p[1] * sp + z1 * cp;
+    const persp = 1400 / (1400 + z2);
+    return [cx + x1 * scale * persp, cy - y2 * scale * persp, z2];
+  }
+
+  function drawCAD() {
+    const canvas = document.getElementById('cadCanvas');
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(320, Math.floor(rect.width));
+    const H = 460;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#090d12';
+    ctx.fillRect(0, 0, W, H);
+
+    if (state.viewMode === 'blueprint') {
+      drawHornBlueprint(ctx, W, H);
+      document.getElementById('cadReadout').textContent = 'Dimensioned 2D Horn Flare Blueprint — Use Blueprint (.PNG) or Print Blueprint below.';
+      return;
+    }
+
+    document.getElementById('cadReadout').textContent = 'Drag to orbit • Scroll to zoom • Driver & horn geometry synced to active alignment';
+    const cx = W / 2, cy = H / 2;
+
+    if (state.viewMode === 'stl') {
+      const mesh = buildHornThroatSTLMesh();
+      const bb = mesh.bbox;
+      const maxDim = Math.max(bb.dx, bb.dy, bb.dz, 50);
+      const scale = (Math.min(W, H) * 0.62 / maxDim) * state.camZoom;
+      const mx = (bb.minX + bb.maxX) / 2, my = (bb.minY + bb.maxY) / 2, mz = (bb.minZ + bb.maxZ) / 2;
+
+      const light = [0.45, 0.72, 0.53];
+      const rendered = [];
+      for (const [a, b, c] of mesh.tris) {
+        const pa = project3D([a[0]-mx, a[2]-mz, a[1]-my], cx, cy, scale);
+        const pb = project3D([b[0]-mx, b[2]-mz, b[1]-my], cx, cy, scale);
+        const pc = project3D([c[0]-mx, c[2]-mz, c[1]-my], cx, cy, scale);
+        const ux = b[0]-a[0], uy = b[2]-a[2], uz = b[1]-a[1];
+        const vx = c[0]-a[0], vy = c[2]-a[2], vz = c[1]-a[1];
+        let nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        const shade = Math.max(0.18, Math.min(1, 0.25 + 0.75 * Math.abs((nx*light[0]+ny*light[1]+nz*light[2])/nl)));
+        rendered.push({ pa, pb, pc, z: (pa[2]+pb[2]+pc[2])/3, shade });
       }
-      applyUnitLabels();
-      setTab("modeler");
-    });
-
-    document.getElementById("mod-driver").addEventListener("change", e => {
-      modelState.driverId = e.target.value;
-      updateModeler();
-    });
-    document.getElementById("mod-enc-type").addEventListener("change", e => {
-      modelState.encType = e.target.value;
-      updateModeler();
-    });
-    document.getElementById("mod-power").addEventListener("input", e => {
-      modelState.powerW = Math.max(1, Number(e.target.value) || 1);
-      updateModeler();
-    });
-    document.getElementById("mod-vol").addEventListener("input", e => {
-      const raw = Number(e.target.value);
-      if (raw > 0) {
-        modelState.volLiters = volFromDisplay(raw);
-        updateModeler();
+      rendered.sort((u, v) => v.z - u.z);
+      for (const t of rendered) {
+        const r = Math.round(45 + 185 * t.shade);
+        const g = Math.round(110 + 95 * t.shade);
+        const b = Math.round(160 + 85 * t.shade);
+        ctx.fillStyle = `rgb(${r},${g},${b})`;
+        ctx.strokeStyle = 'rgba(10,16,24,0.22)';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        ctx.moveTo(t.pa[0], t.pa[1]);
+        ctx.lineTo(t.pb[0], t.pb[1]);
+        ctx.lineTo(t.pc[0], t.pc[1]);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       }
-    });
-    document.getElementById("mod-wall").addEventListener("input", e => {
-      const raw = Number(e.target.value);
-      if (raw > 0) {
-        modelState.wallMm = lenFromDisplay(raw);
-        updateModeler();
+      return;
+    }
+
+    const cut = computeCutSheet();
+    const maxDim = Math.max(cut.extW, cut.extH, cut.extD, 200);
+    const scale = (Math.min(W, H) * 0.56 / maxDim) * state.camZoom;
+
+    const line3D = (p1, p2, color, lw = 1.4, dash = []) => {
+      const a = project3D(p1, cx, cy, scale);
+      const b = project3D(p2, cx, cy, scale);
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.setLineDash(dash);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      ctx.setLineDash([]);
+    };
+
+    const drawBox = (x0, x1, y0, y1, z0, z1, col, lw = 1.3) => {
+      const v = [
+        [x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],
+        [x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]
+      ];
+      const e = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+      for (const [i,j] of e) line3D(v[i], v[j], col, lw);
+    };
+
+    const drawCircleYZ = (x, cy0, cz0, rad, col) => {
+      const N = 32;
+      for (let i = 0; i < N; i++) {
+        const a1 = 2*Math.PI*i/N, a2 = 2*Math.PI*(i+1)/N;
+        line3D([x, cy0+rad*Math.cos(a1), cz0+rad*Math.sin(a1)], [x, cy0+rad*Math.cos(a2), cz0+rad*Math.sin(a2)], col, 1.8);
       }
-    });
-    document.getElementById("mod-fb").addEventListener("input", e => {
-      const raw = Number(e.target.value);
-      if (raw > 0) {
-        modelState.fbHz = raw;
-        updateModeler();
+    };
+
+    const dW = cut.extW / 2, dH = cut.extH / 2, dD = cut.extD / 2;
+    drawBox(-dD, dD, -dH, dH, -dW, dW, '#475569', 1.3);
+
+    const isHorn = state.encType === 'flh' || state.encType === 'blh';
+    if (!isHorn) {
+      drawCircleYZ(dD, 0, 0, cut.cutout / 2, '#38bdf8');
+      drawCircleYZ(dD - 90, 0, 0, cut.cutout * 0.28, '#f59e0b');
+      if (state.encType === 'vented') {
+        drawCircleYZ(dD, -dH * 0.58, 0, state.portDia_mm / 2, '#22c55e');
       }
-    });
-    document.getElementById("mod-port-count").addEventListener("change", e => {
-      modelState.portCount = Number(e.target.value) || 1;
-      updateModeler();
-    });
-    document.getElementById("mod-port-dia").addEventListener("input", e => {
-      const raw = Number(e.target.value);
-      if (raw > 0) {
-        modelState.portDiaMm = lenFromDisplay(raw);
-        updateModeler();
+    } else {
+      const L = state.l12_mm;
+      const rearD = cut.rearD;
+      const throatX = -dD + rearD;
+      const hw = state.hornW_mm / 2;
+      if (state.encType === 'flh') {
+        drawCircleYZ(throatX, 0, 0, cut.cutout / 2, '#38bdf8');
+        drawCircleYZ(throatX - 95, 0, 0, cut.cutout * 0.30, '#f59e0b');
+        const N = 24;
+        for (let i = 0; i < N; i++) {
+          const x1 = (L * i) / N, x2 = (L * (i + 1)) / N;
+          const h1 = ((hornAreaAt(x1*1e-3)*1e6)/state.hornW_mm) * 0.5;
+          const h2 = ((hornAreaAt(x2*1e-3)*1e6)/state.hornW_mm) * 0.5;
+          const gx1 = throatX + x1, gx2 = throatX + x2;
+          line3D([gx1, h1, -hw], [gx2, h2, -hw], '#38bdf8', 2.0);
+          line3D([gx1, h1,  hw], [gx2, h2,  hw], '#38bdf8', 2.0);
+          line3D([gx1,-h1, -hw], [gx2,-h2, -hw], '#38bdf8', 2.0);
+          line3D([gx1,-h1,  hw], [gx2,-h2,  hw], '#38bdf8', 2.0);
+          if (i % 6 === 0 || i === N - 1) {
+            line3D([gx2, h2, -hw], [gx2, h2, hw], 'rgba(56,189,248,0.45)', 1);
+            line3D([gx2,-h2, -hw], [gx2,-h2, hw], 'rgba(56,189,248,0.45)', 1);
+          }
+        }
+      } else {
+        drawCircleYZ(dD, dH * 0.42, 0, cut.cutout / 2, '#38bdf8');
+        drawCircleYZ(dD - 75, dH * 0.42, 0, cut.cutout * 0.28, '#f59e0b');
+        line3D([dD - 110, dH*0.2, -hw], [-dD + 30, dH*0.15, -hw], '#22c55e', 1.8);
+        line3D([-dD + 30, dH*0.15, -hw], [-dD + 30, -dH*0.55, -hw], '#22c55e', 1.8);
+        line3D([-dD + 30, -dH*0.55, -hw], [dD, -dH*0.85, -hw], '#22c55e', 2.0);
+        line3D([dD, -dH*0.35, -hw], [dD, -dH*0.35, hw], '#22c55e', 2.0);
+        line3D([dD, -dH*0.95, -hw], [dD, -dH*0.95, hw], '#22c55e', 2.0);
       }
-    });
+    }
+  }
 
-    // Modal & File Import/Export
-    const modal = document.getElementById("modal-add-driver");
-    document.getElementById("btn-add-driver").addEventListener("click", () => modal.classList.remove("hidden"));
-    document.getElementById("btn-close-modal").addEventListener("click", () => modal.classList.add("hidden"));
-    document.getElementById("btn-cancel-modal").addEventListener("click", () => modal.classList.add("hidden"));
+  function syncInputsFromState() {
+    document.querySelectorAll('[data-u="vol"]').forEach(el => el.textContent = uVol());
+    document.querySelectorAll('[data-u="len"]').forEach(el => el.textContent = uLen());
+    document.querySelectorAll('[data-u="area"]').forEach(el => el.textContent = uArea());
 
-    document.getElementById("form-add-driver").addEventListener("submit", e => {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const brand = fd.get("brand").trim();
-      const model = fd.get("model").trim();
-      const newDriver = {
-        id: `${brand}-${model}-${Date.now()}`.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-        brand,
-        model,
-        category: fd.get("category"),
-        diameterIn: 10,
-        nomImp: 4,
-        fs: Number(fd.get("fs")),
-        qes: 0.45,
-        qms: 4.5,
-        qts: Number(fd.get("qts")),
-        vasLiters: Number(fd.get("vasLiters")),
-        sdCm2: Number(fd.get("sdCm2")),
-        re: 3.2,
-        leMh: 1.0,
-        xmaxMm: Number(fd.get("xmaxMm")),
-        sensDb: Number(fd.get("sensDb")),
-        powerW: 500,
-        notes: fd.get("notes").trim()
-      };
-      drivers.push(newDriver);
-      saveDrivers();
-      renderDatabase();
-      e.target.reset();
-      modal.classList.add("hidden");
-    });
+    document.getElementById('inVb').value = fmt(volToDisp(state.vb_l));
+    document.getElementById('inFb').value = state.fb;
+    document.getElementById('inPortDia').value = fmt(lenToDisp(state.portDia_mm));
+    document.getElementById('inSlotW').value = fmt(lenToDisp(state.slotW_mm));
+    document.getElementById('inSlotH').value = fmt(lenToDisp(state.slotH_mm));
+    document.getElementById('inPortQty').value = state.portQty;
+    document.getElementById('inVf').value = fmt(volToDisp(state.vf_l));
+    document.getElementById('inFf').value = state.ff;
+    document.getElementById('inQl').value = state.ql;
+    document.getElementById('inRg').value = state.rg;
 
-    document.getElementById("btn-export-json").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(drivers, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "transducerlab-drivers.json";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+    document.getElementById('inS1').value = fmt(areaToDisp(state.s1_cm2));
+    document.getElementById('inS2').value = fmt(areaToDisp(state.s2_cm2));
+    document.getElementById('inL12').value = fmt(lenToDisp(state.l12_mm));
+    document.getElementById('inHornW').value = fmt(lenToDisp(state.hornW_mm));
+    document.getElementById('inVrc').value = fmt(volToDisp(state.vrc_l));
+    document.getElementById('inVtc').value = fmt(volToDisp(state.vtc_l));
 
-    document.getElementById("file-import-json").addEventListener("change", async e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (!Array.isArray(parsed)) throw new Error("JSON must be an array of drivers.");
-        drivers = parsed;
-        saveDrivers();
-        renderDatabase();
-        updateModeler();
-      } catch (err) {
-        alert("Import failed: " + err.message);
+    document.getElementById('inBafW').value = fmt(lenToDisp(state.bafW_mm));
+    document.getElementById('inBafH').value = fmt(lenToDisp(state.bafH_mm));
+    document.getElementById('inAngle').value = state.angleDeg;
+
+    document.getElementById('inWallThk').value = fmt(lenToDisp(state.wallThk_mm));
+    document.getElementById('inBoxW').value = fmt(lenToDisp(state.boxW_mm));
+    document.getElementById('inBoxH').value = fmt(lenToDisp(state.boxH_mm));
+
+    document.getElementById('stlX0').value = fmt(lenToDisp(state.stlX0_mm));
+    document.getElementById('stlLen').value = fmt(lenToDisp(state.stlLen_mm));
+    document.getElementById('stlWall').value = fmt(lenToDisp(state.stlWall_mm));
+    document.getElementById('stlFlangeThk').value = fmt(lenToDisp(state.stlFlangeThk_mm));
+    document.getElementById('stlFlangeMargin').value = fmt(lenToDisp(state.stlFlangeMargin_mm));
+
+    document.getElementById('matchVol').value = fmt(volToDisp(state.vb_l));
+  }
+
+  function updateVisibility() {
+    const t = state.encType;
+    const isHorn = t === 'flh' || t === 'blh';
+    document.getElementById('boxParamsPanel').style.display = isHorn ? 'none' : 'block';
+    document.getElementById('hornParamsPanel').style.display = isHorn ? 'block' : 'none';
+    document.getElementById('grpFb').style.display = (t === 'sealed') ? 'none' : 'flex';
+    document.getElementById('grpPort').style.display = (t === 'sealed') ? 'none' : 'grid';
+    document.getElementById('grpBpFront').style.display = (t === 'bp4' || t === 'bp6') ? 'grid' : 'none';
+    const isSlot = state.portType === 'slot';
+    document.getElementById('grpPortDia').style.display = isSlot ? 'none' : 'flex';
+    document.getElementById('grpSlotW').style.display = isSlot ? 'flex' : 'none';
+    document.getElementById('grpSlotH').style.display = (t !== 'sealed' && isSlot) ? 'grid' : 'none';
+  }
+
+  function renderKPIs(sim) {
+    const d = state.drivers[state.driverIdx];
+    const excRatio = (sim.maxExc / d.xmax_mm) * 100;
+    const excCol = excRatio > 100 ? 'var(--red)' : excRatio > 80 ? 'var(--accent2)' : 'var(--green)';
+    const velCol = sim.maxVel > 17 ? 'var(--red)' : 'var(--green)';
+    const isHorn = state.encType === 'flh' || state.encType === 'blh';
+    const extraLabel = isHorn ? 'Horn Cutoff Fc' : (state.encType === 'sealed' ? 'System Qtc' : 'Port Length');
+    let extraVal = '';
+    if (isHorn) {
+      const m = Math.log(Math.max(1.01, state.s2_cm2 / state.s1_cm2)) / (state.l12_mm * 1e-3);
+      extraVal = ((m * C0) / (4 * Math.PI)).toFixed(1) + ' Hz';
+    } else if (state.encType === 'sealed') {
+      const alpha = d.vas_l / Math.max(1, state.vb_l);
+      extraVal = (d.qts * Math.sqrt(1 + alpha)).toFixed(2);
+    } else {
+      extraVal = `${fmt(lenToDisp(sim.portLen_mm))} ${uLen()}`;
+    }
+
+    document.getElementById('kpiGrid').innerHTML = `
+      <div class="kpi"><div class="k-label">Low-End F3</div><div class="k-val">${sim.f3.toFixed(1)} Hz</div><div class="k-sub">-3 dB vs Passband</div></div>
+      <div class="kpi"><div class="k-label">Passband SPL</div><div class="k-val">${sim.refLvl.toFixed(1)} dB</div><div class="k-sub">@ ${state.power} W / 1m</div></div>
+      <div class="kpi"><div class="k-label">Max Excursion</div><div class="k-val" style="color:${excCol}">${fmt(lenToDisp(sim.maxExc))} ${uLen()}</div><div class="k-sub">${excRatio.toFixed(0)}% of Xmax</div></div>
+      <div class="kpi"><div class="k-label">Min Impedance</div><div class="k-val">${sim.minImp.toFixed(1)} Ω</div><div class="k-sub">Re = ${d.re.toFixed(1)} Ω</div></div>
+      <div class="kpi"><div class="k-label">${isHorn ? 'Throat Vel' : 'Port Vel'}</div><div class="k-val" style="color:${velCol}">${sim.maxVel.toFixed(1)} m/s</div><div class="k-sub">${(sim.maxVel/C0*100).toFixed(1)}% Mach</div></div>
+      <div class="kpi"><div class="k-label">${extraLabel}</div><div class="k-val">${extraVal}</div><div class="k-sub">${state.encType.toUpperCase()}</div></div>
+    `;
+  }
+
+  function renderCADTables() {
+    const cut = computeCutSheet();
+    let html = `<table><thead><tr><th>Panel</th><th>Qty</th><th>Width (${uLen()})</th><th>Height (${uLen()})</th><th>Thk (${uLen()})</th><th>Notes</th></tr></thead><tbody>`;
+    for (const p of cut.panels) {
+      html += `<tr><td>${p.name}</td><td>${p.qty}</td><td>${fmt(lenToDisp(p.w))}</td><td>${fmt(lenToDisp(p.h))}</td><td>${fmt(lenToDisp(p.thk))}</td><td style="color:var(--muted)">${p.note}</td></tr>`;
+    }
+    html += `</tbody></table>`;
+    document.getElementById('cutSheetWrap').innerHTML = html;
+
+    const stWrap = document.getElementById('hornStationWrap');
+    if (cut.stations.length) {
+      stWrap.style.display = 'block';
+      let sh = `<table><thead><tr><th>#</th><th>Axial x (${uLen()})</th><th>Height H(x) (${uLen()})</th><th>Area S(x) (${uArea()})</th><th>Arc Len (${uLen()})</th></tr></thead><tbody>`;
+      for (const s of cut.stations) {
+        sh += `<tr><td>${s.idx}</td><td>${fmt(lenToDisp(s.x_mm))}</td><td>${fmt(lenToDisp(s.h_mm))}</td><td>${fmt(areaToDisp(s.s_cm2))}</td><td>${fmt(lenToDisp(s.arc_mm))}</td></tr>`;
       }
-      e.target.value = "";
-    });
+      sh += `</tbody></table>`;
+      document.getElementById('hornStationTable').innerHTML = sh;
+    } else {
+      stWrap.style.display = 'none';
+    }
 
-    document.getElementById("btn-export-csv").addEventListener("click", () => {
-      const headers = ["id", "brand", "model", "category", "fs", "qts", "vasLiters", "sdCm2", "xmaxMm", "sensDb", "notes"];
-      const rows = [headers.join(",")].concat(
-        drivers.map(d => headers.map(h => `"${String(d[h] ?? "").replace(/"/g, '""')}"`).join(","))
-      );
-      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "transducerlab-drivers.csv";
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+    const mesh = buildHornThroatSTLMesh();
+    const bb = mesh.bbox;
+    document.getElementById('stlStatsGrid').innerHTML = `
+      <div class="kpi"><div class="k-label">Bounding Box (${uLen()})</div><div class="k-val" style="font-size:12px;">${fmt(lenToDisp(bb.dx))} × ${fmt(lenToDisp(bb.dy))} × ${fmt(lenToDisp(bb.dz))}</div></div>
+      <div class="kpi"><div class="k-label">Triangles</div><div class="k-val">${mesh.triCount.toLocaleString()}</div><div class="k-sub">Watertight Manifold</div></div>
+      <div class="kpi"><div class="k-label">Solid Volume</div><div class="k-val">${mesh.vol_cm3.toFixed(1)} cm³</div></div>
+      <div class="kpi"><div class="k-label">Est. PLA Mass</div><div class="k-val">${mesh.pla_g.toFixed(0)} g</div><div class="k-sub">100% infill ref</div></div>
+    `;
+  }
 
-    document.getElementById("btn-reset-db").addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
-      drivers = structuredClone(baseDrivers);
-      updateDbBadge();
-      renderDatabase();
-      updateModeler();
-    });
+  function renderMatcher() {
+    const t = document.getElementById('matchType').value;
+    const volL = Math.max(1, volFromDisp(parseFloat(document.getElementById('matchVol').value) || 50));
+    const fb = parseFloat(document.getElementById('matchFb').value) || 35;
+    const rows = state.drivers.map((d, idx) => {
+      const ebp = d.fs / d.qes;
+      let score = 100, note = '';
+      if (t === 'sealed') {
+        const qtc = d.qts * Math.sqrt(1 + d.vas_l / volL);
+        score = Math.max(0, 100 - Math.abs(qtc - 0.707) * 140);
+        note = `Qtc = ${qtc.toFixed(2)}`;
+      } else {
+        const idealV = 20 * Math.pow(d.qts, 3.3) * d.vas_l;
+        const volErr = Math.abs(Math.log2(volL / Math.max(1, idealV)));
+        const fbErr = Math.abs(fb - d.fs) / d.fs;
+        score = Math.max(0, 100 - volErr * 32 - fbErr * 35 + (ebp > 60 ? 6 : -10));
+        note = `EBP = ${ebp.toFixed(0)}, Ideal Vb ≈ ${fmt(volToDisp(idealV))} ${uVol()}`;
+      }
+      return { d, idx, score: Math.min(99, Math.round(score)), note };
+    }).sort((a, b) => b.score - a.score);
 
-    // Boot
-    lucide.createIcons();
-    updateDbBadge();
-    initCharts();
-    applyUnitLabels();
-    renderDatabase();
-    updateModeler();
- <script  src="unitController.js"></script>
+    let html = `<table><thead><tr><th>Rank</th><th>Driver</th><th>Fs</th><th>Qts</th><th>Vas (${uVol()})</th><th>Score</th><th>Alignment Notes</th><th></th></tr></thead><tbody>`;
+    rows.forEach((r, i) => {
+      const cls = r.score >= 75 ? 'badge-ok' : r.score >= 50 ? 'badge-warn' : 'badge-err';
+      html += `<tr><td>#${i+1}</td><td>${r.d.brand} ${r.d.model}</td><td>${r.d.fs} Hz</td><td>${r.d.qts}</td><td>${fmt(volToDisp(r.d.vas_l))}</td><td><span class="badge ${cls}">${r.score}%</span></td><td style="color:var(--muted)">${r.note}</td><td><button class="btn btn-sm" onclick="window.__selectDriver(${r.idx})">Load</button></td></tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById('matcherTableWrap').innerHTML = html;
+  }
+
+  function renderDB() {
+    const sel = document.getElementById('globalDriverSelect');
+    sel.innerHTML = state.drivers.map((d, i) => `<option value="${i}" ${i===state.driverIdx?'selected':''}>${d.brand} — ${d.model}</option>`).join('');
+
+    let html = `<table><thead><tr><th>Brand &amp; Model</th><th>Fs</th><th>Re</th><th>Qts</th><th>Vas (${uVol()})</th><th>Sd (${uArea()})</th><th>Xmax (${uLen()})</th><th>Bl</th><th>Pe</th></tr></thead><tbody>`;
+    state.drivers.forEach((d, i) => {
+      html += `<tr style="cursor:pointer;${i===state.driverIdx?'background:rgba(56,189,248,0.12);':''}" onclick="window.__selectDriver(${i})">
+        <td><b>${d.brand}</b> ${d.model}</td><td>${d.fs}</td><td>${d.re}</td><td>${d.qts}</td>
+        <td>${fmt(volToDisp(d.vas_l))}</td><td>${fmt(areaToDisp(d.sd_cm2))}</td><td>${fmt(lenToDisp(d.xmax_mm))}</td><td>${d.bl}</td><td>${d.pe}W</td>
+      </tr>`;
+    });
+    html += `</tbody></table>`;
+    document.getElementById('dbTableWrap').innerHTML = html;
+  }
+
+  function renderSnapshots() {
+    const wrap = document.getElementById('snapList');
+    if (!state.snapshots.length) {
+      wrap.innerHTML = `<div style="color:var(--muted);font-size:11px;">No snapshots saved yet. Click "+ Save Snapshot" to compare alignments.</div>`;
+      return;
+    }
+    wrap.innerHTML = state.snapshots.map((s, i) => `
+      <div class="snap-item">
+        <div>
+          <span class="color-dot" style="background:${s.color}"></span>
+          <b>${s.name}</b> <span style="color:var(--muted);font-size:11px;">(${s.note || s.encType.toUpperCase()})</span>
+        </div>
+        <div style="display:flex;gap:4px;">
+          <button class="btn btn-sm" onclick="window.__toggleSnap(${i})">${s.visible ? 'Hide' : 'Show'}</button>
+          <button class="btn btn-sm" onclick="window.__delSnap(${i})">×</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function refreshAll() {
+    updateVisibility();
+    dirCache = null;
+    lastSim = solveSystem();
+    if (state.plotMode === 'contour' || state.plotMode === 'polar' || state.plotMode === 'both') buildDirectivityCache();
+    renderKPIs(lastSim);
+    drawVACS();
+    drawCAD();
+    renderCADTables();
+    renderMatcher();
+    renderDB();
+    renderSnapshots();
+  }
+
+  function exportDriversCSV() {
+    const cols = ['brand','model','size_mm','fs','re','qms','qes','qts','vas_l','sd_cm2','xmax_mm','bl','le_mh','pe'];
+    const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+    const lines = [cols.join(',')];
+    for (const d of state.drivers) lines.push(cols.map(c => esc(d[c])).join(','));
+    triggerDownload(new Blob([lines.join('\n')], { type: 'text/csv' }), 'drivers.csv');
+    toast(`Exported ${state.drivers.length} drivers to drivers.csv`);
+  }
+
+  function parseCSVText(text) {
+    const rows = text.trim().split(/\r?\n/).map(line => {
+      const out = []; let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+        else if (ch === ',' && !inQ) { out.push(cur.trim()); cur = ''; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    });
+    if (rows.length < 2) return [];
+    const hdr = rows[0].map(h => h.toLowerCase());
+    const parsed = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i]; if (r.length < 5) continue;
+      const get = k => r[hdr.indexOf(k)];
+      const num = (k, def) => { const v = parseFloat(get(k)); return isNaN(v) ? def : v; };
+      const qms = num('qms', 4.5), qes = num('qes', 0.38);
+      parsed.push({
+        brand: get('brand') || 'Custom',
+        model: get('model') || `Driver ${i}`,
+        size_mm: num('size_mm', 305),
+        fs: num('fs', 32), re: num('re', 4), qms, qes,
+        qts: num('qts', Number(((qms*qes)/(qms+qes)).toFixed(3))),
+        vas_l: num('vas_l', 60), sd_cm2: num('sd_cm2', 500),
+        xmax_mm: num('xmax_mm', 10), bl: num('bl', 15),
+        le_mh: num('le_mh', 1.2), pe: num('pe', 300)
+      });
+    }
+    return parsed;
+  }
+
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 250);
+  }
+
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  window.__selectDriver = idx => { state.driverIdx = idx; refreshAll(); toast(`Selected ${state.drivers[idx].brand} ${state.drivers[idx].model}`); };
+  window.__toggleSnap = idx => { state.snapshots[idx].visible = !state.snapshots[idx].visible; refreshAll(); };
+  window.__delSnap = idx => { state.snapshots.splice(idx, 1); refreshAll(); };
+
+  document.querySelectorAll('#mainTabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#mainTabs button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      refreshAll();
+    });
+  });
+
+  document.querySelectorAll('#unitToggle button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#unitToggle button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.unit = btn.dataset.unit;
+      syncInputsFromState();
+      refreshAll();
+    });
+  });
+
+  document.querySelectorAll('#precToggle button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#precToggle button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.prec = parseInt(btn.dataset.prec, 10);
+      syncInputsFromState();
+      refreshAll();
+    });
+  });
+
+  document.querySelectorAll('#plotModeBar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#plotModeBar button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.plotMode = btn.dataset.mode;
+      if ((state.plotMode === 'contour' || state.plotMode === 'polar' || state.plotMode === 'both') && !dirCache) buildDirectivityCache();
+      drawVACS();
+    });
+  });
+
+  document.querySelectorAll('#viewModeBar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#viewModeBar button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.viewMode = btn.dataset.vmode;
+      drawCAD();
+    });
+  });
+
+  document.querySelectorAll('#camPresetBar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#camPresetBar button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const c = btn.dataset.cam;
+      if (c === 'iso') { state.camYaw = -0.62; state.camPitch = 0.36; }
+      else if (c === 'side') { state.camYaw = 0; state.camPitch = 0; }
+      else if (c === 'front') { state.camYaw = Math.PI / 2; state.camPitch = 0; }
+      else if (c === 'top') { state.camYaw = 0; state.camPitch = Math.PI / 2 - 0.01; }
+      drawCAD();
+    });
+  });
+
+  ['polF1','polF2','polF3','polF4'].forEach((id, idx) => {
+    document.getElementById(id).addEventListener('input', e => {
+      state.polarFreqs[idx] = Math.max(20, Math.min(18000, parseFloat(e.target.value) || 1000));
+      drawVACS();
+    });
+  });
+  document.getElementById('contourColorMode').addEventListener('change', e => { state.contourColorMode = e.target.value; drawVACS(); });
+  document.getElementById('chkIso3').addEventListener('change', e => { state.iso3 = e.target.checked; drawVACS(); });
+  document.getElementById('chkIso6').addEventListener('change', e => { state.iso6 = e.target.checked; drawVACS(); });
+  document.getElementById('chkIso12').addEventListener('change', e => { state.iso12 = e.target.checked; drawVACS(); });
+  document.getElementById('chkFreqLines').addEventListener('change', e => { state.freqLines = e.target.checked; drawVACS(); });
+
+  document.getElementById('btnExportBP_Vacs').addEventListener('click', () => exportBlueprintPNG(false));
+  document.getElementById('btnPrintBP_Vacs').addEventListener('click', () => exportBlueprintPNG(true));
+  document.getElementById('btnExportBP_Cad').addEventListener('click', () => exportBlueprintPNG(false));
+  document.getElementById('btnPrintBP_Cad').addEventListener('click', () => exportBlueprintPNG(true));
+
+  const bind = (id, fn) => document.getElementById(id).addEventListener('input', e => { fn(e.target); refreshAll(); });
+  bind('globalDriverSelect', el => state.driverIdx = parseInt(el.value, 10));
+  bind('encType', el => state.encType = el.value);
+  bind('inPower', el => state.power = Math.max(0.1, parseFloat(el.value) || 1));
+  bind('solidAngle', el => state.solidAngle = parseFloat(el.value));
+  bind('inVb', el => state.vb_l = Math.max(0.5, volFromDisp(parseFloat(el.value) || 20)));
+  bind('inFb', el => state.fb = Math.max(10, parseFloat(el.value) || 34));
+  bind('portType', el => state.portType = el.value);
+  bind('inPortDia', el => state.portDia_mm = Math.max(10, lenFromDisp(parseFloat(el.value) || 75)));
+  bind('inSlotW', el => state.slotW_mm = Math.max(10, lenFromDisp(parseFloat(el.value) || 200)));
+  bind('inSlotH', el => state.slotH_mm = Math.max(5, lenFromDisp(parseFloat(el.value) || 30)));
+  bind('inPortQty', el => state.portQty = Math.max(1, parseInt(el.value, 10) || 1));
+  bind('inVf', el => state.vf_l = Math.max(0.5, volFromDisp(parseFloat(el.value) || 30)));
+  bind('inFf', el => state.ff = Math.max(15, parseFloat(el.value) || 68));
+  bind('inQl', el => state.ql = Math.max(2, parseFloat(el.value) || 7));
+  bind('inRg', el => state.rg = Math.max(0, parseFloat(el.value) || 0));
+
+  bind('hornFlare', el => state.hornFlare = el.value);
+  bind('inHypexT', el => state.hypexT = Math.max(0, Math.min(2, parseFloat(el.value) || 0.7)));
+  bind('inS1', el => state.s1_cm2 = Math.max(5, areaFromDisp(parseFloat(el.value) || 200)));
+  bind('inS2', el => state.s2_cm2 = Math.max(20, areaFromDisp(parseFloat(el.value) || 2000)));
+  bind('inL12', el => state.l12_mm = Math.max(50, lenFromDisp(parseFloat(el.value) || 800)));
+  bind('inHornW', el => state.hornW_mm = Math.max(40, lenFromDisp(parseFloat(el.value) || 400)));
+  bind('inVrc', el => state.vrc_l = Math.max(0.2, volFromDisp(parseFloat(el.value) || 30)));
+  bind('inVtc', el => state.vtc_l = Math.max(0.05, volFromDisp(parseFloat(el.value) || 1)));
+
+  document.getElementById('chkBem').addEventListener('change', e => { state.bemEnabled = e.target.checked; refreshAll(); });
+  bind('inBafW', el => state.bafW_mm = Math.max(80, lenFromDisp(parseFloat(el.value) || 400)));
+  bind('inBafH', el => state.bafH_mm = Math.max(80, lenFromDisp(parseFloat(el.value) || 500)));
+  bind('inAngle', el => state.angleDeg = Math.max(0, Math.min(90, parseFloat(el.value) || 0)));
+
+  bind('vacsSmooth', el => state.smoothOct = parseInt(el.value, 10));
+  bind('vacsMath', el => state.traceMath = el.value);
+  document.getElementById('chkNorm').addEventListener('change', e => { state.normalize = e.target.checked; drawVACS(); });
+
+  bind('inWallThk', el => state.wallThk_mm = Math.max(3, lenFromDisp(parseFloat(el.value) || 18)));
+  bind('inBoxW', el => state.boxW_mm = Math.max(100, lenFromDisp(parseFloat(el.value) || 400)));
+  bind('inBoxH', el => state.boxH_mm = Math.max(100, lenFromDisp(parseFloat(el.value) || 500)));
+
+  bind('stlShape', el => state.stlShape = el.value);
+  bind('stlRings', el => state.stlRings = Math.max(12, Math.min(96, parseInt(el.value, 10) || 48)));
+  bind('stlX0', el => state.stlX0_mm = Math.max(0, lenFromDisp(parseFloat(el.value) || 0)));
+  bind('stlLen', el => state.stlLen_mm = Math.max(10, lenFromDisp(parseFloat(el.value) || 150)));
+  bind('stlWall', el => state.stlWall_mm = Math.max(1.2, lenFromDisp(parseFloat(el.value) || 4.5)));
+  bind('stlFlangeThk', el => state.stlFlangeThk_mm = Math.max(2, lenFromDisp(parseFloat(el.value) || 8)));
+  bind('stlFlangeMargin', el => state.stlFlangeMargin_mm = Math.max(4, lenFromDisp(parseFloat(el.value) || 24)));
+  document.getElementById('stlFlangeOn').addEventListener('change', e => { state.stlFlangeOn = e.target.checked; refreshAll(); });
+
+  bind('matchType', () => {});
+  bind('matchVol', () => {});
+  bind('matchFb', () => {});
+
+  const vacsCanvas = document.getElementById('vacsCanvas');
+  vacsCanvas.addEventListener('mousemove', e => {
+    const r = vacsCanvas.getBoundingClientRect();
+    hoverX = e.clientX - r.left; hoverY = e.clientY - r.top;
+    drawVACS();
+  });
+  vacsCanvas.addEventListener('mouseleave', () => { hoverX = null; hoverY = null; drawVACS(); });
+
+  const cadCanvas = document.getElementById('cadCanvas');
+  let dragging = false, lx = 0, ly = 0;
+  cadCanvas.addEventListener('mousedown', e => { if (state.viewMode !== 'blueprint') { dragging = true; lx = e.clientX; ly = e.clientY; } });
+  window.addEventListener('mouseup', () => dragging = false);
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    state.camYaw += (e.clientX - lx) * 0.01;
+    state.camPitch = Math.max(-1.5, Math.min(1.5, state.camPitch + (e.clientY - ly) * 0.01));
+    lx = e.clientX; ly = e.clientY;
+    drawCAD();
+  });
+  cadCanvas.addEventListener('wheel', e => {
+    if (state.viewMode === 'blueprint') return;
+    e.preventDefault();
+    state.camZoom = Math.max(0.4, Math.min(3.0, state.camZoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+    drawCAD();
+  }, { passive: false });
+
+  document.getElementById('btnExportSTL').addEventListener('click', downloadBinarySTL);
+  document.getElementById('btnExportDXF').addEventListener('click', exportDXF);
+  document.getElementById('btnExportCutCSV').addEventListener('click', () => {
+    const cut = computeCutSheet();
+    const lines = [`Panel,Qty,Width (${uLen()}),Height (${uLen()}),Thickness (${uLen()}),Notes`];
+    cut.panels.forEach(p => lines.push(`"${p.name}",${p.qty},${fmt(lenToDisp(p.w))},${fmt(lenToDisp(p.h))},${fmt(lenToDisp(p.thk))},"${p.note}"`));
+    triggerDownload(new Blob([lines.join('\n')], { type: 'text/csv' }), `TransducerLab_${state.encType}_CutSheet.csv`);
+    toast('Exported Cut Sheet CSV');
+  });
+
+  document.getElementById('btnSaveSnap').addEventListener('click', () => {
+    const colors = ['#22c55e','#f59e0b','#ec4899','#a855f7','#14b8a6'];
+    const d = state.drivers[state.driverIdx];
+    state.snapshots.push({
+      name: `${d.model.split(' ')[0]} ${state.encType.toUpperCase()}`,
+      encType: state.encType,
+      note: document.getElementById('snapNote').value.trim(),
+      spl: lastSim.spl.slice(),
+      f3: lastSim.f3,
+      color: colors[state.snapshots.length % colors.length],
+      visible: true
+    });
+    document.getElementById('snapNote').value = '';
+    refreshAll();
+    toast('Snapshot saved for comparison.');
+  });
+
+  document.getElementById('btnExportReport').addEventListener('click', () => {
+    const d = state.drivers[state.driverIdx];
+    let md = `# TransducerLab Design Report\n\n`;
+    md += `- **Driver:** ${d.brand} ${d.model} (Fs=${d.fs} Hz, Qts=${d.qts}, Vas=${fmt(volToDisp(d.vas_l))} ${uVol()}, Xmax=${fmt(lenToDisp(d.xmax_mm))} ${uLen()})\n`;
+    md += `- **Alignment:** ${state.encType.toUpperCase()} | Power: ${state.power} W | Space: ${state.solidAngle}π\n`;
+    md += `- **Performance:** F3 = ${lastSim.f3.toFixed(1)} Hz | Passband SPL = ${lastSim.refLvl.toFixed(1)} dB | Max Excursion = ${fmt(lenToDisp(lastSim.maxExc))} ${uLen()}\n\n`;
+    if (state.snapshots.length) {
+      md += `## Saved Design Snapshots\n`;
+      state.snapshots.forEach(s => { md += `- **${s.name}** (F3: ${s.f3.toFixed(1)} Hz) — ${s.note || 'No notes'}\n`; });
+    }
+    triggerDownload(new Blob([md], { type: 'text/markdown' }), 'TransducerLab_Design_Report.md');
+    toast('Exported Design Report (.md)');
+  });
+
+  document.getElementById('refFileInput').addEventListener('change', e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const pts = [];
+      reader.result.split(/\r?\n/).forEach(line => {
+        const m = line.trim().match(/^([0-9.eE+-]+)[\s,;]+([0-9.eE+-]+)/);
+        if (m) {
+          const f = parseFloat(m[1]), db = parseFloat(m[2]);
+          if (f > 5 && f < 50000 && !isNaN(db)) pts.push({ f, db });
+        }
+      });
+      if (pts.length > 3) {
+        pts.sort((a, b) => a.f - b.f);
+        state.refCurve = { name: file.name, points: pts };
+        drawVACS();
+        toast(`Loaded ${pts.length} reference points from ${file.name}`);
+      } else toast('Could not parse frequency/dB columns from file.');
+    };
+    reader.readAsText(file);
+  });
+
+  document.getElementById('btnClearRef').addEventListener('click', () => { state.refCurve = null; drawVACS(); toast('Reference trace cleared.'); });
+  document.getElementById('btnExportCSV').addEventListener('click', exportDriversCSV);
+
+  document.getElementById('csvImportInput').addEventListener('change', e => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const imported = parseCSVText(reader.result);
+      if (imported.length) {
+        state.drivers = imported;
+        state.driverIdx = 0;
+        refreshAll();
+        toast(`Imported ${imported.length} drivers from ${file.name}`);
+      } else toast('No valid driver rows found in CSV.');
+    };
+    reader.readAsText(file);
+  });
+
+  const validateTS = () => {
+    const qms = parseFloat(document.getElementById('dbQms').value);
+    const qes = parseFloat(document.getElementById('dbQes').value);
+    if (qms > 0 && qes > 0) {
+      const calcQts = (qms * qes) / (qms + qes);
+      document.getElementById('dbQts').value = calcQts.toFixed(3);
+      document.getElementById('tsValidationMsg').innerHTML = `<span class="badge badge-ok">T/S Check OK</span> Computed Qts = ${calcQts.toFixed(3)}`;
+    }
+  };
+  document.getElementById('dbQms').addEventListener('input', validateTS);
+  document.getElementById('dbQes').addEventListener('input', validateTS);
+
+  document.getElementById('btnLoadSelectedToForm').addEventListener('click', () => {
+    const d = state.drivers[state.driverIdx];
+    document.getElementById('dbBrand').value = d.brand;
+    document.getElementById('dbModel').value = d.model;
+    document.getElementById('dbSize').value = fmt(lenToDisp(d.size_mm));
+    document.getElementById('dbFs').value = d.fs;
+    document.getElementById('dbRe').value = d.re;
+    document.getElementById('dbQms').value = d.qms;
+    document.getElementById('dbQes').value = d.qes;
+    document.getElementById('dbQts').value = d.qts;
+    document.getElementById('dbVas').value = fmt(volToDisp(d.vas_l));
+    document.getElementById('dbSd').value = fmt(areaToDisp(d.sd_cm2));
+    document.getElementById('dbXmax').value = fmt(lenToDisp(d.xmax_mm));
+    document.getElementById('dbBl').value = d.bl;
+    document.getElementById('dbLe').value = d.le_mh;
+    document.getElementById('dbPe').value = d.pe;
+    validateTS();
+  });
+
+  document.getElementById('btnAddDriver').addEventListener('click', () => {
+    const qms = parseFloat(document.getElementById('dbQms').value) || 4.5;
+    const qes = parseFloat(document.getElementById('dbQes').value) || 0.38;
+    const drv = {
+      brand: document.getElementById('dbBrand').value.trim() || 'Custom',
+      model: document.getElementById('dbModel').value.trim() || 'Transducer',
+      size_mm: lenFromDisp(parseFloat(document.getElementById('dbSize').value) || 305),
+      fs: parseFloat(document.getElementById('dbFs').value) || 32,
+      re: parseFloat(document.getElementById('dbRe').value) || 4.0,
+      qms, qes,
+      qts: parseFloat(document.getElementById('dbQts').value) || Number(((qms*qes)/(qms+qes)).toFixed(3)),
+      vas_l: volFromDisp(parseFloat(document.getElementById('dbVas').value) || 60),
+      sd_cm2: areaFromDisp(parseFloat(document.getElementById('dbSd').value) || 500),
+      xmax_mm: lenFromDisp(parseFloat(document.getElementById('dbXmax').value) || 12),
+      bl: parseFloat(document.getElementById('dbBl').value) || 16,
+      le_mh: parseFloat(document.getElementById('dbLe').value) || 1.2,
+      pe: parseFloat(document.getElementById('dbPe').value) || 400
+    };
+    state.drivers.push(drv);
+    state.driverIdx = state.drivers.length - 1;
+    refreshAll();
+    toast(`Added ${drv.brand} ${drv.model} to database.`);
+  });
+
+  fetch('drivers.csv').then(r => r.ok ? r.text() : null).then(txt => {
+    if (!txt) return;
+    const parsed = parseCSVText(txt);
+    if (parsed.length) {
+      state.drivers = parsed;
+      state.driverIdx = 0;
+      refreshAll();
+    }
+  }).catch(() => {});
+
+  window.addEventListener('resize', () => { drawVACS(); drawCAD(); });
+
+  syncInputsFromState();
+  refreshAll();
+})();
+</script>
 </body>
 </html>
